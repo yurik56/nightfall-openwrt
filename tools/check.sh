@@ -6,7 +6,7 @@ fail=0
 err() { echo "ОШИБКА: $*"; fail=1; }
 T=luci-theme-nightfall/htdocs/luci-static
 M=luci-app-nightfall-monitor/htdocs/luci-static
-FILES="$T/nightfall/cascade.css $T/nightfall/mobile.css $T/nightfall/nightfall.js $T/nightfall/nightfall-empty.js $T/resources/nightfall-overview.js $M/resources/view/nightfall/monitor.js"
+FILES="$T/nightfall/mobile.css $T/nightfall/nightfall.js $T/nightfall/season-core.js $T/nightfall/seasons/loader.js $T/nightfall/seasons/winter.js $T/nightfall/seasons/spring.js $T/nightfall/seasons/summer.js $T/nightfall/seasons/autumn.js $T/nightfall/seasons/aurora.js $T/nightfall/seasons/fogmount.js $T/nightfall/seasons/rain.js $T/nightfall/seasons/underwater.js $T/nightfall/seasons/stars.js $T/nightfall/seasons/sunset-ocean.js $T/nightfall/seasons/worlds.js $T/nightfall/nightfall-empty.js $T/resources/nightfall-overview.js $M/resources/view/nightfall/monitor.js"
 
 prev=${1:-$(git tag --sort=-v:refname 2>/dev/null | head -1)}
 echo "== Размеры (сравнение с ${prev:-—}) =="
@@ -20,8 +20,22 @@ for f in $FILES; do
   if [ "$old" -gt 0 ] && [ $((now * 100 / old)) -lt 90 ]; then err "$f уменьшился более чем на 10%"; fi
 done
 
+# Background CSS is split across cascade.css and backgrounds/*.css.
+# Compare the combined size with the previous monolithic cascade.css to
+# detect truncation without treating intentional modularization as data loss.
+css_now=$(wc -c < "$T/nightfall/cascade.css")
+for f in "$T"/nightfall/backgrounds/*.css; do
+  [ -f "$f" ] && css_now=$((css_now + $(wc -c < "$f")))
+done
+css_old=0
+[ -n "$prev" ] && css_old=$(git show "$prev:$T/nightfall/cascade.css" 2>/dev/null | wc -c)
+echo "Background CSS total: $css_now (предыдущий cascade.css: $css_old)"
+if [ "$css_old" -gt 0 ] && [ $((css_now * 100 / css_old)) -lt 90 ]; then
+  err "суммарный CSS фонов уменьшился более чем на 10%"
+fi
+
 echo "== Баланс скобок CSS =="
-for f in $T/nightfall/*.css; do
+for f in $(find "$T/nightfall" -type f -name "*.css"); do
   o=$(tr -cd '{' < "$f" | wc -c); c=$(tr -cd '}' < "$f" | wc -c)
   [ "$o" = "$c" ] && echo "$f: ok ($o)" || err "$f: { = $o, } = $c"
 done
@@ -52,10 +66,38 @@ sh tools/test-vpn-accounting.sh || err "проверка VPN accounting"
 
 echo "== Application catalog ==\n"
 sh tools/test-app-catalog.sh || err "проверка каталога приложений"
+if command -v node >/dev/null; then node tools/test-background-scope.js || err "проверка изоляции фонов темы и экрана входа"; fi
 echo "== DNS app map ==\n"
 sh tools/test-dns-map.sh || err "проверка DNS-карты приложений"
+echo "== Fan overheat Telegram alert ==\n"
+sh tools/test-fan-alert.sh || err "проверка предупреждений о перегреве вентилятора"
+echo "== Fan source selection ==\n"
+sh tools/test-fan-source.sh || err "проверка выбора источника вентилятора"
 if command -v node >/dev/null; then node tools/test-app-traffic-ui.js || err "проверка интерфейса статистики приложений"; fi
 if command -v node >/dev/null; then node tools/test-app-traffic-monitor.js || err "проверка вкладки трафика монитора"; fi
+
+echo "== Сезонные фоны =="
+for season in snow leaves spring summer aurora fogmount rain underwater stars sunset ocean mountains waves forest space; do
+  grep -R -q "html\\[data-nf-bg=\"$season\"\\] body:not(.nf-blank) > #nf-snow-canvas" "$T/nightfall" --include='*.css' || err "canvas не изолирован для сезона $season"
+done
+for f in season-core.js seasons/loader.js seasons/winter.js seasons/spring.js seasons/summer.js seasons/autumn.js seasons/aurora.js seasons/fogmount.js seasons/rain.js seasons/underwater.js seasons/stars.js seasons/sunset-ocean.js seasons/worlds.js; do [ -s "$T/nightfall/$f" ] || err "нет сезонного модуля $f"; done
+grep -q "modules.summer" "$T/nightfall/seasons/summer.js" || err "летняя сцена не зарегистрирована"
+grep -q "modules.spring" "$T/nightfall/seasons/spring.js" || err "весенняя сцена не зарегистрирована"
+grep -q "modules.autumn" "$T/nightfall/seasons/autumn.js" || err "осенняя сцена не зарегистрирована"
+grep -q "register.winter" "$T/nightfall/seasons/winter.js" || err "зимняя сцена не зарегистрирована"
+grep -q "register.aurora" "$T/nightfall/seasons/aurora.js" || err "Canvas-сцена Aurora не зарегистрирована"
+grep -q "register.fogmount" "$T/nightfall/seasons/fogmount.js" || err "Canvas-сцена FogMount не зарегистрирована"
+grep -q "modules.rain" "$T/nightfall/seasons/rain.js" || err "Canvas-сцена Rain не зарегистрирована"
+grep -q "modules.underwater" "$T/nightfall/seasons/underwater.js" || err "Canvas-сцена Underwater не зарегистрирована"
+grep -q "modules.stars" "$T/nightfall/seasons/stars.js" || err "Canvas-сцена Stars не зарегистрирована"
+grep -q "modules.sunset" "$T/nightfall/seasons/sunset-ocean.js" || err "Canvas-сцена Sunset не зарегистрирована"
+grep -q "modules.ocean" "$T/nightfall/seasons/sunset-ocean.js" || err "Canvas-сцена Ocean не зарегистрирована"
+for scene in mountains waves forest space; do
+  grep -q "modules.$scene" "$T/nightfall/seasons/worlds.js" || err "Canvas-сцена $scene не зарегистрирована"
+done
+if grep -q "Светлячки" "$T/nightfall/nightfall.js" || grep -q "frameFire" "$T/nightfall/nightfall.js"; then
+  err "анимация светлячков осталась в меню экрана входа"
+fi
 
 echo "== Версия кэша =="
 b=$(grep -o '[0-9]\{8\}[a-z]' luci-theme-nightfall/ucode/template/themes/nightfall/header.ut | sort -u)

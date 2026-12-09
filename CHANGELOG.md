@@ -1,3 +1,151 @@
+## v1.30.20 · Полная китайская локализация библиотеки фонов и экрана входа
+
+- [Улучшено] **Упрощённая китайская локализация темы**: добавлены переводы категорий библиотеки фонов, сезонных режимов, элементов поиска и избранного, настроек снега и интерактивных эффектов.
+- [Улучшено] **Экран входа**: переведены подсказки восстановления доступа, сообщения об ошибке авторизации, предупреждения Caps Lock и раскладки клавиатуры, а также связанные элементы персонализации.
+- [Улучшено] **Статус Telegram**: добавлены китайские подписи состояния бота и доступности Bot API в интерфейсе обзора.
+- [Улучшено] **Мониторинг вентилятора**: дополнены китайские переводы заголовка предупреждения о перегреве, порога PWM, условия предупреждения при максимальном PWM и роста температуры.
+- [Проверка] Автор PR #282 выполнил проверку покрытия кириллических строк JavaScript темы и проверил компиляцию каталога po2lmo на устройстве с v1.30.18.
+- [Благодарность] **@ntbowen**: за вклад в китайскую локализацию Nightfall.
+
+### English
+## v1.30.20 · Expanded Simplified Chinese localization for backgrounds and login
+
+- [Improved] **Simplified Chinese theme localization**: added translations for background-library categories, seasonal modes, search and favorites, snow controls, and interactive effects.
+- [Improved] **Login page**: translated password-recovery guidance, authentication error messages, Caps Lock and keyboard-layout warnings, and related personalization labels.
+- [Improved] **Telegram status**: added Chinese labels for bot status and Bot API availability in the overview.
+- [Improved] **Fan monitoring**: completed Chinese translations for the overheating warning section, PWM warning threshold, maximum-PWM warning condition, and temperature-rise label.
+- [Verification] The author of PR #282 performed a coverage scan of Cyrillic strings in the theme JavaScript and verified po2lmo catalog compilation on a v1.30.18 device.
+- [Thanks] **@ntbowen** for contributing Simplified Chinese localization to Nightfall.
+
+### 中文
+## v1.30.20 · 扩展背景库与登录页面的简体中文本地化
+
+- [改进] **主题简体中文本地化**：新增背景库分类、季节模式、搜索与收藏、降雪控制及交互特效相关翻译。
+- [改进] **登录页面**：补充密码恢复说明、登录错误提示、Caps Lock 和键盘布局警告，以及相关个性化选项的翻译。
+- [改进] **Telegram 状态**：为概览页面中的机器人状态和 Bot API 可用性添加中文标签。
+- [改进] **风扇监控**：补全过热警告标题、PWM 警告阈值、最大 PWM 警告条件和温升标签的中文翻译。
+- [验证] PR #282 作者对主题 JavaScript 中的西里尔字母字符串进行了覆盖检查，并在运行 v1.30.18 的设备上验证了 po2lmo 语言目录编译。
+- [致谢] 感谢 **@ntbowen** 为 Nightfall 简体中文本地化作出的贡献。
+
+## v1.30.19 · Мониторинг вентилятора и Telegram-предупреждения
+
+- [Добавлено] **Мониторинг PWM/RPM вентилятора**: автоматическое обнаружение доступных каналов hwmon, отображение текущего PWM и доступных оборотов.
+- [Добавлено] **Режимы источника вентилятора**: автоматический поиск, ручное указание sysfs-путей и полное отключение сбора показателей. В ручном режиме при недоступном или пустом пути автоматический поиск не включается.
+- [Добавлено] **График и обзор**: текущие значения PWM/RPM отображаются в обзоре, значок вентилятора вращается в соответствии с PWM и останавливается при нулевом значении; история PWM выводится отдельной линией, а легенда и подсказка показывают актуальное значение. Если устройство не предоставляет данные вентилятора или подходящий датчик не обнаружен, элементы вентилятора не отображаются; остальные функции монитора продолжают работать в штатном режиме.
+- [Добавлено] **Telegram-предупреждения о перегреве**: опциональное уведомление при длительной работе вентилятора на высоком PWM и продолжающемся росте температуры; настраиваются порог, длительность, рост температуры и пауза между повторными сообщениями.
+- [Улучшено] **Отказоустойчивость**: отсутствие датчика, недоступные sysfs-пути и выключенный режим не мешают сбору остальных показателей монитора.
+- [Документация] Добавлено руководство по режимам вентилятора, ручной настройке PWM/RPM и условиям Telegram-предупреждений: `docs/fan-monitoring.md`.
+- [Тесты] Добавлены проверки источников PWM/RPM, Telegram-предупреждений и браузерные проверки отображения вентилятора на настольных и мобильных экранах.
+
+### English
+## v1.30.19 · Fan monitoring and Telegram alerts
+
+- [Added] **Fan PWM/RPM monitoring**: automatically discover available hwmon channels and display current PWM and available fan speed.
+- [Added] **Fan source modes**: automatic discovery, manual sysfs paths, or fully disabled fan telemetry. In manual mode, an empty or unavailable path does not trigger automatic discovery.
+- [Added] **Charts and overview**: show current PWM/RPM readings in the overview; the fan icon spins according to PWM and stops at zero. Plot PWM history as a separate series, with live values in the legend and tooltip. If the device does not expose fan data or no supported sensor is detected, fan-specific elements remain hidden and all other monitor features continue to work normally.
+- [Added] **Telegram overheating alerts**: optional notification when the fan remains at a high PWM level while temperature continues to rise; configure the PWM threshold, hold time, temperature rise, and repeat cooldown.
+- [Improved] **Fault tolerance**: missing sensors, unavailable sysfs paths, and disabled fan monitoring do not interrupt other monitor metrics.
+- [Documentation] Added a guide to fan modes, manual PWM/RPM configuration, and Telegram alert conditions: `docs/fan-monitoring.md`.
+- [Tests] Added PWM/RPM source tests, Telegram alert tests, and browser checks for fan display on desktop and mobile layouts.
+
+### 中文
+## v1.30.19 · 风扇监控与 Telegram 告警
+
+- [新增] **风扇 PWM/RPM 监控**：自动发现可用的 hwmon 通道，并显示当前 PWM 和可读取的风扇转速。
+- [新增] **风扇数据源模式**：支持自动发现、手动指定 sysfs 路径，或完全关闭风扇数据采集。手动模式下，如果路径为空或不可用，不会自动切换到自动发现。
+- [新增] **图表与概览**：在概览中显示当前 PWM/RPM 数据；风扇图标根据 PWM 转速旋转，并在 PWM 为零时停止。将 PWM 历史记录绘制为独立曲线，并在图例和提示框中显示实时数值。如果设备未提供风扇数据或未检测到受支持的传感器，则不显示风扇相关界面，监控器的其他功能仍正常运行。
+- [新增] **Telegram 过热告警**：当风扇长时间保持高 PWM 且温度持续上升时，可选择发送通知；支持配置 PWM 阈值、持续时间、温升和重复通知冷却时间。
+- [改进] **故障容错**：传感器缺失、sysfs 路径不可用或关闭风扇监控时，不会影响其他监控指标。
+- [文档] 新增风扇模式、PWM/RPM 手动配置和 Telegram 告警条件说明：`docs/fan-monitoring.md`。
+- [测试] 新增 PWM/RPM 数据源测试、Telegram 告警测试，以及桌面和移动端风扇显示浏览器测试。
+
+## v1.30.18 · Новые живые фоны и восстановление зимнего оформления
+
+- [Добавлено] **Семь живых Canvas-эффектов**: добавлены динамические фоновые эффекты с анимацией и реакцией на указатель.
+- [Добавлено] **Живые фоны мира**: Mountains, Waves, Forest и Space получили отдельные анимированные Canvas-сцены.
+- [Улучшено] **Общая архитектура Canvas**: новые сцены используют общую инфраструктуру жизненного цикла и отрисовки.
+- [Исправлено] **Зимнее оформление входа**: восстановлены сезонные украшения на экране авторизации — ёлка, снеговик и фонари; обновлён кэш сезонного модуля.
+
+### English
+## v1.30.18 · New live backgrounds and restored winter decorations
+
+- [Added] **Seven live Canvas effects**: new animated background effects with pointer interaction.
+- [Added] **Live world backgrounds**: Mountains, Waves, Forest, and Space now have dedicated animated Canvas scenes.
+- [Improved] **Shared Canvas architecture**: the new scenes use the common lifecycle and rendering infrastructure.
+- [Fixed] **Winter login decorations**: restored seasonal decorations on the login screen, including the tree, snowman, and lanterns; refreshed the seasonal module cache.
+
+### 中文
+## v1.30.18 · 新增动态背景并恢复冬季装饰
+
+- [新增] **七种动态 Canvas 特效**：新增支持动画和指针交互的动态背景效果。
+- [新增] **动态世界背景**：Mountains、Waves、Forest 和 Space 现已拥有独立的动画 Canvas 场景。
+- [改进] **统一 Canvas 架构**：新场景采用共享的生命周期与渲染基础设施。
+- [修复] **登录页面冬季装饰**：恢复登录页面的季节装饰，包括圣诞树、雪人和灯笼，并更新季节模块缓存。
+
+## v1.30.17 · Библиотека фонов и сезонные эффекты на экране входа
+
+- [Добавлено] **Библиотека фоновых изображений**: каталог из 30 фонов с категориями, поиском, избранным и недавно использованными вариантами.
+- [Добавлено] **Предпросмотр фонов**: просмотр при наведении или фокусе и применение выбранного фона нажатием.
+- [Улучшено] **Модульная структура CSS**: оставшиеся стили фоновых сцен разделены на 11 тематических модулей без изменения исходного визуального поведения.
+- [Добавлено] **Сезонные эффекты на экране входа**: независимый выбор зимы, весны, лета и осени либо отключение анимации.
+- [Улучшено] **Сочетание фона и анимации**: сезонные эффекты накладываются поверх выбранного фона входа и не зависят от сезона основного интерфейса.
+- [Улучшено] **Персонализация**: отображается выбранный сезонный режим; добавлены цветные значки сезонов.
+- [Тесты] Добавлены регрессионные проверки изоляции сезонных эффектов, каталога и модульной загрузки стилей.
+
+### English
+## v1.30.17 · Background library and login seasonal effects
+
+- [Added] **Background library**: a catalog of 30 backgrounds with categories, search, favorites, and recently used items.
+- [Added] **Background previews**: preview on hover or focus and apply a background with a click.
+- [Improved] **Modular CSS structure**: remaining background scene styles are organized into 11 focused modules while preserving their original visual behavior.
+- [Added] **Login seasonal effects**: independently select winter, spring, summer, or autumn, or turn the animation off.
+- [Improved] **Background and animation composition**: seasonal effects overlay the selected login background and are independent of the main interface season.
+- [Improved] **Personalization**: the selected seasonal mode is visibly indicated; season icons use color emoji.
+- [Tests] Added regression checks for seasonal-effect isolation, the background catalog, and modular stylesheet loading.
+
+
+### 中文
+
+## v1.30.17 · 背景库与登录页面季节特效
+
+- [新增] **背景库**：提供包含 30 种背景的目录，支持分类、搜索、收藏和最近使用。
+- [新增] **背景预览**：悬停或聚焦时预览背景，点击即可应用。
+- [改进] **模块化 CSS 结构**：将剩余背景场景样式整理为 11 个独立模块，同时保留原有视觉效果。
+- [新增] **登录页面季节特效**：可独立选择冬季、春季、夏季或秋季，也可关闭动画。
+- [改进] **背景与动画叠加**：季节特效叠加在所选登录背景之上，并独立于主界面的季节设置。
+- [改进] **个性化设置**：清晰显示当前选中的季节模式，并使用彩色季节图标。
+- [测试] 新增季节特效隔离、背景目录和模块化样式加载的回归检查。
+
+
+## v1.30.16 · Интерактивные сезонные фоны
+
+- [Добавлено] **Модульная система сезонных фонов**: общая инфраструктура canvas, анимации, масштабирования и взаимодействия с указателем вынесена в отдельное ядро.
+- [Добавлено] **Четыре независимых сезонных эффекта**: зима, весна, лето и осень получили собственные модули и параметры анимации.
+- [Улучшено] **Зимний фон**: доработаны снег, сугробы, взаимодействие с указателем, детали сцены и сохранение глубины снежинок.
+- [Улучшено] **Весенний, летний и осенний фоны**: добавлены плавное движение лепестков, многослойный летний пейзаж со светлячками и накопление опавших листьев.
+- [Улучшено] **Надёжность анимации**: учтены изменение размеров и плотности экрана, скрытие вкладки и настройка reduced motion.
+- [Тесты] Добавлены проверки новых сезонных модулей и их регистрации.
+
+### English
+## v1.30.16 · Interactive seasonal backgrounds
+
+- [Added] **Modular seasonal background system**: shared canvas, animation, scaling, and pointer interaction infrastructure is now provided by a dedicated core.
+- [Added] **Four independent seasonal effects**: winter, spring, summer, and autumn now have separate modules and animation parameters.
+- [Improved] **Winter background**: refined snowfall, snowdrifts, pointer interaction, scene details, and snowflake depth preservation.
+- [Improved] **Spring, summer, and autumn backgrounds**: added gently drifting petals, a layered summer landscape with fireflies, and persistent fallen-leaf accumulation.
+- [Improved] **Animation reliability**: handles display resizing and pixel ratio, hidden tabs, and reduced-motion preferences.
+- [Tests] Added checks for the new seasonal modules and their registration.
+
+### 中文
+## v1.30.16 · 交互式季节背景
+
+- [新增] **模块化季节背景系统**：将共享的 Canvas、动画、缩放和指针交互功能整合到独立核心中。
+- [新增] **四种独立季节效果**：冬季、春季、夏季和秋季现在拥有各自的模块与动画参数。
+- [改进] **冬季背景**：优化降雪、积雪、指针交互、场景细节，并修复雪花深度保持问题。
+- [改进] **春季、夏季和秋季背景**：新增缓慢飘落的花瓣、带萤火虫的多层夏日景观，以及可持续累积的落叶。
+- [改进] **动画可靠性**：适配屏幕尺寸与像素比例变化、隐藏标签页以及减少动态效果偏好。
+- [测试] 新增季节模块及其注册逻辑的检查。
+
 ## v1.30.15 · Исправление статистики приложений и локализация
 
 - [Исправлено] **Загрузка истории приложений**: большие объёмы истории трафика теперь загружаются напрямую через LuCI, без ограничения размера ответа ubus. Статистика приложений продолжает отображаться при увеличении истории.

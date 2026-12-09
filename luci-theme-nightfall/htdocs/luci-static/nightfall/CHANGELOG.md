@@ -1,3 +1,67 @@
+## v1.30.17 · Библиотека фонов и сезонные эффекты на экране входа
+
+- [Добавлено] **Библиотека фоновых изображений**: каталог из 30 фонов с категориями, поиском, избранным и недавно использованными вариантами.
+- [Добавлено] **Предпросмотр фонов**: просмотр при наведении или фокусе и применение выбранного фона нажатием.
+- [Улучшено] **Модульная структура CSS**: оставшиеся стили фоновых сцен разделены на 11 тематических модулей без изменения исходного визуального поведения.
+- [Добавлено] **Сезонные эффекты на экране входа**: независимый выбор зимы, весны, лета и осени либо отключение анимации.
+- [Улучшено] **Сочетание фона и анимации**: сезонные эффекты накладываются поверх выбранного фона входа и не зависят от сезона основного интерфейса.
+- [Улучшено] **Персонализация**: отображается выбранный сезонный режим; добавлены цветные значки сезонов.
+- [Тесты] Добавлены регрессионные проверки изоляции сезонных эффектов, каталога и модульной загрузки стилей.
+
+### English
+## v1.30.17 · Background library and login seasonal effects
+
+- [Added] **Background library**: a catalog of 30 backgrounds with categories, search, favorites, and recently used items.
+- [Added] **Background previews**: preview on hover or focus and apply a background with a click.
+- [Improved] **Modular CSS structure**: remaining background scene styles are organized into 11 focused modules while preserving their original visual behavior.
+- [Added] **Login seasonal effects**: independently select winter, spring, summer, or autumn, or turn the animation off.
+- [Improved] **Background and animation composition**: seasonal effects overlay the selected login background and are independent of the main interface season.
+- [Improved] **Personalization**: the selected seasonal mode is visibly indicated; season icons use color emoji.
+- [Tests] Added regression checks for seasonal-effect isolation, the background catalog, and modular stylesheet loading.
+
+
+### 中文
+
+## v1.30.17 · 背景库与登录页面季节特效
+
+- [新增] **背景库**：提供包含 30 种背景的目录，支持分类、搜索、收藏和最近使用。
+- [新增] **背景预览**：悬停或聚焦时预览背景，点击即可应用。
+- [改进] **模块化 CSS 结构**：将剩余背景场景样式整理为 11 个独立模块，同时保留原有视觉效果。
+- [新增] **登录页面季节特效**：可独立选择冬季、春季、夏季或秋季，也可关闭动画。
+- [改进] **背景与动画叠加**：季节特效叠加在所选登录背景之上，并独立于主界面的季节设置。
+- [改进] **个性化设置**：清晰显示当前选中的季节模式，并使用彩色季节图标。
+- [测试] 新增季节特效隔离、背景目录和模块化样式加载的回归检查。
+
+
+## v1.30.16 · Интерактивные сезонные фоны
+
+- [Добавлено] **Модульная система сезонных фонов**: общая инфраструктура canvas, анимации, масштабирования и взаимодействия с указателем вынесена в отдельное ядро.
+- [Добавлено] **Четыре независимых сезонных эффекта**: зима, весна, лето и осень получили собственные модули и параметры анимации.
+- [Улучшено] **Зимний фон**: доработаны снег, сугробы, взаимодействие с указателем, детали сцены и сохранение глубины снежинок.
+- [Улучшено] **Весенний, летний и осенний фоны**: добавлены плавное движение лепестков, многослойный летний пейзаж со светлячками и накопление опавших листьев.
+- [Улучшено] **Надёжность анимации**: учтены изменение размеров и плотности экрана, скрытие вкладки и настройка reduced motion.
+- [Тесты] Добавлены проверки новых сезонных модулей и их регистрации.
+
+### English
+## v1.30.16 · Interactive seasonal backgrounds
+
+- [Added] **Modular seasonal background system**: shared canvas, animation, scaling, and pointer interaction infrastructure is now provided by a dedicated core.
+- [Added] **Four independent seasonal effects**: winter, spring, summer, and autumn now have separate modules and animation parameters.
+- [Improved] **Winter background**: refined snowfall, snowdrifts, pointer interaction, scene details, and snowflake depth preservation.
+- [Improved] **Spring, summer, and autumn backgrounds**: added gently drifting petals, a layered summer landscape with fireflies, and persistent fallen-leaf accumulation.
+- [Improved] **Animation reliability**: handles display resizing and pixel ratio, hidden tabs, and reduced-motion preferences.
+- [Tests] Added checks for the new seasonal modules and their registration.
+
+### 中文
+## v1.30.16 · 交互式季节背景
+
+- [新增] **模块化季节背景系统**：将共享的 Canvas、动画、缩放和指针交互功能整合到独立核心中。
+- [新增] **四种独立季节效果**：冬季、春季、夏季和秋季现在拥有各自的模块与动画参数。
+- [改进] **冬季背景**：优化降雪、积雪、指针交互、场景细节，并修复雪花深度保持问题。
+- [改进] **春季、夏季和秋季背景**：新增缓慢飘落的花瓣、带萤火虫的多层夏日景观，以及可持续累积的落叶。
+- [改进] **动画可靠性**：适配屏幕尺寸与像素比例变化、隐藏标签页以及减少动态效果偏好。
+- [测试] 新增季节模块及其注册逻辑的检查。
+
 ## v1.30.15 · Исправление статистики приложений и локализация
 
 - [Исправлено] **Загрузка истории приложений**: большие объёмы истории трафика теперь загружаются напрямую через LuCI, без ограничения размера ответа ubus. Статистика приложений продолжает отображаться при увеличении истории.
