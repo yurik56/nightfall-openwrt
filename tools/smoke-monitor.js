@@ -8,7 +8,10 @@ const PRESETS = vm.runInNewContext(THEME_SRC.slice(PRESET_START, PRESET_END) + '
 const ROOT = path.join(__dirname, '..');
 const LIB = path.join(ROOT, 'luci-app-nightfall-monitor/root/usr/libexec');
 const SRC = fs.readFileSync(path.join(ROOT, 'luci-app-nightfall-monitor/htdocs/luci-static/resources/view/nightfall/monitor.js'), 'utf8');
-const CHARTS_SRC = fs.readFileSync(path.join(ROOT, 'luci-app-nightfall-monitor/htdocs/luci-static/resources/nightfall-monitor-charts.js'), 'utf8');
+const MODULES = {};
+for (const [, id, alias] of SRC.matchAll(/^'require (nightfall-monitor-[\w-]+) as (\w+)';/gm)) {
+	MODULES[alias] = fs.readFileSync(path.join(ROOT, 'luci-app-nightfall-monitor/htdocs/luci-static/resources/', id + '.js'), 'utf8');
+}
 const CSS = path.join(ROOT, 'luci-theme-nightfall/htdocs/luci-static/nightfall/cascade.css');
 const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'nfmon-'));
@@ -42,6 +45,11 @@ const EXEC = async (cmd, args) => {
 			const data = JSON.parse(raw);
 			/* Keep the temperature series deterministic in this browser fixture. */
 			data.temps = [ [ 'cpu-thermal', 52000 ] ];
+			if (args[0] === 'full') {
+				data.self = [[100,'collector',2048,100,1],[101,'observer',1024,30,1]];
+				data.selfMeta = { lite: 0, observer: 1, bot: 0, step: 15, dnsRecords: 42, timing: [NOW,2,0], persistState: 0 };
+				data.selfMeta.steer = { state: 'ready', checked: NOW, age: 2, entries: 486, uniqueIps: 213, pages: 8, ms: 175, peakKiB: 3072 };
+			}
 			return JSON.stringify(data);
 		} catch (e) { return raw; }
 	}
@@ -98,7 +106,7 @@ const EXEC = async (cmd, args) => {
 				const failed = i % 97 === 0;
 				return [ NOW - 86399 + Math.round(i * 86399 / 582), failed ? 0 : 1, failed ? -1 : 150 + (i * 13) % 400, 10, 0, 20, 120 ];
 			});
-			return JSON.stringify({ ok: true, now: NOW, bot: { buckets, events: [ { kind: 'outage', ts: NOW - 120, start: NOW - 240, duration: 120 }, { kind: 'recovered', ts: NOW - 240, start: NOW - 360, duration: 120 } ], last: [ NOW - 12, 1 ], start: NOW - 7200, err: { ts: NOW - 4000, text: 'fixture: timeout' } },
+			return JSON.stringify({ ok: true, now: NOW, bot: { buckets, events: [ { kind: 'outage', ts: NOW - 120, start: NOW - 240, duration: 120 }, { kind: 'recovered', ts: NOW - 240, start: NOW - 365, duration: 125 }, { kind: 'recovered', ts: NOW - 500, start: NOW - 505, duration: 5 } ], last: [ NOW - 12, 1 ], start: NOW - 7200, err: { ts: NOW - 4000, text: 'fixture: timeout' } },
 				stat: { n: 59, fail: 1, avg: 48, max: 77, parts: [ 10, 9, 20, 9 ] },
 				probe: { enabled: true, interval: 300, last: NOW - 12, next: NOW + 288 }, api_last: NOW - 12, range: args[1] || '24h', api, outage: [ 0, 0 ],
 				calls: [ [ 'bot', 'getUpdates', 2800, 12 ], [ 'bot', 'sendMessage', 41, 0 ], [ 'bot', 'answerCallbackQuery', 37, 1 ], [ 'notify', 'sendMessage', 9, 0 ], [ 'health', 'getMe', 48, 2 ] ] });
@@ -181,8 +189,11 @@ const uiM = { addNotification() {}, showModal(t, c) { const d = document.createE
 const pollM = { fn: null, add(f) { this.fn = f; }, remove() {}, start() {}, stop() {} };
 window.__runMonitorTick = () => pollM.fn ? pollM.fn() : Promise.resolve();
 const netM = { getWifiNetworks: () => ok([]), getHostHints: () => ok({ getMACHints: () => [] }) };
-const Charts = new Function('baseclass', CHARTS_SRC.replace(/^'require[^\\n]*\\n/gm, ''))({ extend: o => o });
-window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevId', 'Charts', SRC.replace(/^'require[^\\n]*\\n/gm, '')))(viewM, rpcM, fsM, pollM, uiM, netM, { identify: () => null }, Charts);
+const baseclass = { extend: o => o };
+const charts = new Function('baseclass', MODULES.Charts)(baseclass);
+const modules = Object.entries(MODULES).map(([name, source]) => name === 'Charts' ? charts :
+	new Function('baseclass', 'Charts', source)(baseclass, charts));
+window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevId', ...Object.keys(MODULES), SRC.replace(/^'require[^\\n]*\\n/gm, '')))(viewM, rpcM, fsM, pollM, uiM, netM, { identify: () => null }, ...modules);
 `;
 (async () => {
 	const b = await chromium.launch();
@@ -241,7 +252,7 @@ window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevI
 			return r.fulfill({ status: 404, body: '' });
 		});
 		await p.goto('http://t.local/page');
-		await p.addScriptTag({ content: 'const SRC = ' + JSON.stringify(SRC) + ';\nconst CHARTS_SRC = ' + JSON.stringify(CHARTS_SRC) + ';\n' + BOOT });
+		await p.addScriptTag({ content: 'const SRC = ' + JSON.stringify(SRC) + ';\nconst MODULES = ' + JSON.stringify(MODULES) + ';\n' + BOOT });
 		await p.evaluate(async () => { const m = window.__mod; const d = await m.load(); document.getElementById('m').appendChild(m.render(d)); });
 		await p.waitForTimeout(2500);
 		const fanLegendSelector = '.nfm-legend .nfm-leg:has(.c-fan)';
@@ -430,6 +441,62 @@ window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevI
 				for (const w of [ 'Сейчас больше всех', 'Сеть сейчас', 'Перезагрузить роутер', 'Подробнее во вкладке «Сеть»' ]) if (!ot.includes(w)) bad(vn + ': в «Обзоре» нет «' + w + '»');
 				if (!/Всё в порядке|Есть замечания|Требует внимания/.test(ot)) bad(vn + ': нет строки-вывода в «Обзоре»');
 				if (await p.evaluate(() => { const d = document.querySelector('.nfm-more'); return d && d.open; })) bad(vn + ': меню «⋯» открыто по умолчанию');
+				const self = p.locator('.nfm-self-monitor');
+				if (await self.count() !== 1) bad(vn + ': нет блока мониторинга Nightfall');
+				else {
+					const own = await self.textContent();
+					const steer = await self.locator('.nfm-self-steer').innerText();
+					for (const w of ['Steer DNS Map','486','213','175']) if (!steer.includes(w)) bad(vn + ': Steer missing ' + w);
+					for (const w of ['Ресурсы Nightfall','Collector','DNS Observer','Telegram Bot','Telegram Notify','42']) if (!own.includes(w)) bad(vn + ': в мониторинге Nightfall нет ' + w);
+					const geom = await self.evaluate(el => ({ right: el.getBoundingClientRect().right, width: innerWidth, scroll: el.scrollWidth, client: el.clientWidth }));
+					if (geom.right > geom.width + 1 || geom.scroll > geom.client + 3) bad(vn + ': мониторинг Nightfall выходит за ширину экрана');
+					if (await self.evaluate(el => el.classList.contains('nfm-card'))) bad(vn + ': внешняя карточка мониторинга вернулась');
+					if (await self.locator('.nfm-self-table .nfm-self-state.ok').count() !== 2) bad(vn + ': неверные активные компоненты мониторинга');
+					const selfLayout = await self.evaluate(el => {
+						const cards = Array.from(el.querySelector('.nfm-self-content').children);
+						const a = cards[0].getBoundingClientRect(), b = cards[1].getBoundingClientRect();
+						const plot = cards[0].querySelector('.nfm-chart').getBoundingClientRect();
+						return { sameRow: Math.abs(a.top - b.top) < 2, delta: Math.abs(a.bottom - b.bottom),
+							plotHeight: plot.height, chartGap: a.bottom - plot.bottom, count: el.querySelectorAll('.nfm-self-diag-tile').length,
+							success: !!el.querySelector('.nfm-self-diag-value .nfm-self-state.ok') };
+					});
+					if (selfLayout.sameRow && selfLayout.delta > 2) bad(vn + ': карточки графика и компонентов разной высоты');
+					if (selfLayout.plotHeight < 156 || selfLayout.chartGap > 25) bad(vn + ': график не заполняет карточку');
+					if (selfLayout.count !== 4 || !selfLayout.success) bad(vn + ': неверное оформление диагностических показателей');
+					// The full sample fixture reports 3 MiB RSS, so the right axis
+					// is 0..5 MiB. On the chart's 100-unit SVG the line must be
+					// at y=40.1, not clipped to the CPU axis maximum (y=0.5).
+					const memPath = await self.locator('.nfm-self-chart-card .nfm-plot .nfm-line.c-mem').getAttribute('d');
+					const memY = memPath && memPath.match(/^M[\d.]+\s+([\d.]+)/);
+					if (!memY || Math.abs(Number(memY[1]) - 40.1) > 0.2)
+						bad(vn + ': линия RSS не соответствует правой шкале: ' + memPath);
+					const summary = self.locator('.nfm-self-summary');
+					const heading = await summary.locator('.nfm-self-heading').evaluate(el => {
+						const icon = el.querySelector('svg').getBoundingClientRect();
+						const style = getComputedStyle(el);
+						return { iconWidth: icon.width, iconHeight: icon.height, height: el.getBoundingClientRect().height, nowrap: style.whiteSpace === 'nowrap' };
+					});
+					if (heading.iconWidth > 18 || heading.iconHeight > 18 || heading.height > 22 || !heading.nowrap)
+						bad(vn + ': заголовок ресурсов Nightfall слишком большой или переносится');
+					const details = self.locator('.nfm-self-details');
+					const storage = self.locator('.nfm-self-footer-meta');
+					if (await storage.locator('details, summary').count()) bad(vn + ': хранилище не должно сворачиваться');
+					if (await storage.locator('.nfm-self-disk:visible').count() !== 2) bad(vn + ': отсутствуют видимые плитки файловых систем');
+					if (await storage.locator('.nfm-self-time-tile').count() !== 2) bad(vn + ': отсутствуют плитки времени хранилища');
+					if (!(await storage.locator('.nfm-self-time-tile time').first().getAttribute('datetime'))) bad(vn + ': время последнего учёта не отображается');
+					if (!(await self.locator('.nfm-self-diagnostics > .nfm-self-sample time').getAttribute('datetime'))) bad(vn + ': время последнего замера не отображается в четвёртой плитке');
+					const diag = await self.locator('.nfm-self-footer > .nfm-self-diagnostics').evaluate(el => {
+						const rects = Array.from(el.children, c => c.getBoundingClientRect());
+						return { widths: rects.map(r => r.width), overflow: el.scrollWidth > el.clientWidth + 3 };
+					});
+					if (diag.overflow || Math.max(...diag.widths) - Math.min(...diag.widths) > 2) bad(vn + ': диагностические плитки несимметричны');
+					const storageGeom = await storage.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth, right: el.getBoundingClientRect().right, width: innerWidth }));
+					if (storageGeom.scroll > storageGeom.client + 3 || storageGeom.right > storageGeom.width + 1) bad(vn + ': хранилище выходит за ширину экрана');
+					await summary.click();
+					if (await details.evaluate(el => el.open)) bad(vn + ': мониторинг Nightfall не сворачивается');
+					await summary.click();
+					if (!(await details.evaluate(el => el.open))) bad(vn + ': мониторинг Nightfall не раскрывается');
+				}
 				await p.screenshot({ path: path.join(OUT, 'monitor-overview-' + vn + '.png') });
 			}
 			if (k === 'wifi') {
@@ -466,7 +533,7 @@ window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevI
 			}
 			if (k === 'tg') {
 				const tt = await p.evaluate(() => document.querySelector('.nfm-tg-page')?.textContent || '');
-				for (const w of [ 'Telegram-бот', 'Маршрут Telegram', 'Система', 'Прокси', 'VPN', 'Сохранение настроек' ])
+				for (const w of [ 'Telegram-бот', 'Маршрут Telegram', 'Система', 'Прокси', 'VPN', 'Сохранить настройки' ])
 					if (!tt.includes(w)) bad(vn + ': во вкладке TG Bot нет «' + w + '»');
 								const legacyTopVisible = await p.locator('.nfm-top-device').evaluate(el => !el.hasAttribute('hidden'));
 				if (legacyTopVisible) bad(vn + ': старая строка модели и аптайма должна скрываться на вкладке TG Bot');
@@ -477,20 +544,46 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				if (!tgIcon || tgIcon === 'none') bad(vn + ': у вкладки TG Bot отсутствует SVG-значок');
 				if (!tt.includes('Маршрут ядра активен')) bad(vn + ': не показано фактическое состояние активного маршрута');
 				const outputList = p.locator('.nfm-tg-output-list');
-				const layout = await p.evaluate(() => ({
-					left: !!document.querySelector('.nfm-tg-left-column .nfm-tg-connection-body'),
-					notificationsUnderConnection: !!document.querySelector('.nfm-tg-left-column .nfm-tg-notify-card'),
-					routeOnRight: !!document.querySelector('.nfm-tg-main-grid > .nfm-card'),
-					statusCards: document.querySelectorAll('.nfm-tg-status-grid .nfm-card').length,
-					management: !!document.querySelector('.nfm-tg-options-grid .nfm-tg-manage-card')
-				}));
-				if (!layout.left || !layout.notificationsUnderConnection || !layout.routeOnRight || layout.statusCards < 1 || !layout.management)
-					bad(vn + ': новая компоновка Telegram Control Center нарушена: ' + JSON.stringify(layout));
-				await p.waitForFunction(() => document.querySelectorAll('.nfm-tg-bars rect').length === 48, null, { timeout: 8000 }).catch(() => {});
+				const openTg = async key => {
+					await p.locator('.nfm-tg-page [data-open="' + key + '"]').first().click();
+					const modal = p.locator('dialog.nfm-tg-dialog[open][data-panel="' + key + '"]');
+					await modal.waitFor({ state: 'visible', timeout: 4000 });
+					const overflow = await modal.locator('.nfm-tg-scroll').evaluate(el => el.scrollWidth - el.clientWidth);
+					if (overflow > 2) bad(vn + ': horizontal overflow in ' + key + ': ' + overflow);
+				};
+				const closeTg = async () => {
+					await p.keyboard.press('Escape');
+					await p.waitForFunction(() => !document.querySelector('.nfm-tg-dialog[open]'));
+				};
+				if (await p.locator('.nfm-tg-metric').count() !== 4 || await p.locator('.nfm-tg-dialog[open]').count())
+					bad(vn + ': TG Bot compact dashboard missing');
+				const destinations = await p.locator('.nfm-tg-page [data-open]').evaluateAll(nodes => nodes.map(n => n.dataset.open));
+				if (destinations.length !== 12 || new Set(destinations).size !== destinations.length)
+					bad(vn + ': повторяющиеся или отсутствующие окна TG Bot ' + destinations.join(', '));
+				for (const section of ['polls','history','api','loss','timing','integration','status','system']) {
+					await openTg(section);
+					if (section === 'history') {
+						const statuses = p.locator('.nfm-tg-dialog[open] .nfm-tg-event-status');
+						await statuses.first().waitFor({ state: 'visible' });
+						const offsets = await statuses.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().left));
+						if (offsets.length < 3 || Math.max(...offsets) - Math.min(...offsets) > 1)
+							bad(vn + ': смещение статусов в истории доступности ' + offsets.join(', '));
+					}
+					await closeTg();
+				}
+				await p.waitForFunction(() => document.querySelector('.nfm-tg-availability[data-range="24h"] .nfm-line'), null, { timeout: 8000 }).catch(() => {});
+				for (const selector of ['.nfm-tg-health-api .nfm-tg-line', '.nfm-tg-availability']) {
+					const graph = p.locator(selector);
+					if (await graph.getAttribute('data-range') !== '24h' || !(await graph.locator('.nfm-xl').textContent()).includes('−24'))
+						bad(vn + ': ожидалась суточная шкала ' + selector);
+					await graph.locator('.nfm-plotw').dispatchEvent('pointermove', { clientX: 120 });
+					if (!await graph.locator('.nfm-tip').isVisible()) bad(vn + ': нет подсказки ' + selector);
+					await graph.locator('.nfm-plotw').dispatchEvent('pointerleave');
+				}
 				const mon = await p.evaluate(() => {
 					const q = s => document.querySelector(s), txt = (q('.nfm-tg-page') || {}).textContent || '';
 					return {
-						bars: document.querySelectorAll('.nfm-tg-bars rect').length,
+						buckets: Number(q('.nfm-tg-availability')?.dataset.sampleCount),
 						ring: !!q('.nfm-tg-ring text') && q('.nfm-tg-ring text').textContent,
 						line: !!q('.nfm-tg-health-api .nfm-tg-line path'),
 						failMarks: document.querySelectorAll('.nfm-tg-health-api .nfm-tg-line rect').length,
@@ -509,7 +602,7 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 							.filter(id => !!document.getElementById(id)).join(',')
 					};
 				});
-				if (mon.bars !== 48) bad(vn + ': график доступности бота должен иметь 48 столбиков, получено ' + mon.bars);
+				if (mon.buckets !== 48) bad(vn + ': график доступности бота должен иметь 48 интервалов, получено ' + mon.buckets);
 				if (!mon.ring || !/%/.test(mon.ring)) bad(vn + ': нет кольца доступности бота');
 				if (!mon.line || mon.failMarks < 1) bad(vn + ': график задержки API не построен или не отмечает сбой: ' + JSON.stringify(mon));
 				if (mon.sampleCount !== 583 || mon.successCount < 500 || mon.range !== '24h')
@@ -582,6 +675,7 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				const sevenDays = await p.locator('.nfm-tg-health-api .nfm-tg-line').getAttribute('data-sample-count').catch(() => '0');
 				if (Number(sevenDays) !== 583)
 					bad(vn + ': период 7 дней должен отобразить все 583 точки: ' + sevenDays);
+				await openTg('route');
 				const routeActionButtons = p.locator('.nfm-tg-route-actions button');
 				const routeActions = await routeActionButtons.count();
 				const routeActionLabels = await routeActionButtons.allTextContents();
@@ -614,7 +708,7 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				await p.click('button:has-text("Применить выбранный выход")'); await p.waitForTimeout(250);
 				selectedRoute = await outputList.locator('.nfm-tg-output-choice[aria-pressed="true"]').getAttribute('data-output');
 				if (selectedRoute !== 'steer:zm_vpn2') bad(vn + ': не удалось вернуть проверенный маршрут zm_vpn2');
-				await p.click('button:has-text("Сохранить настройки")'); await p.waitForTimeout(200);
+				await p.click('.nfm-tg-dialog[open] button:has-text("Сохранить настройки")'); await p.waitForTimeout(200);
 				const savedTgConfig = CFG_SET_CALLS[CFG_SET_CALLS.length - 1] || [];
 				if (!savedTgConfig.includes('TG_ROUTE_MODE=vpn') || !savedTgConfig.includes('TG_ROUTE_OUTPUT=steer:zm_vpn2')) bad(vn + ': сохранение TG Bot потеряло маршрут zm_vpn2');
 				const tgAfterSwitch = await p.evaluate(() => document.querySelector('.nfm-tg-page')?.textContent || '');
@@ -627,10 +721,16 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				if (!(await p.locator('.nfm-tg-output-selection').textContent()).includes('выход недоступен')) bad(vn + ': диагностика не показала причину отказа для неготового выхода');
 				if (!(await p.locator('button:has-text("Применить выбранный выход")').isDisabled())) bad(vn + ': неготовый выход нельзя применять до успешной проверки');
 				await p.click('.nfm-tg-output-choice[data-output="steer:zm_vpn2"]'); await p.waitForTimeout(100);
-				/* Notification and bot controls are intentionally collapsed in the compact default view. Open them only for switch-size regression checks. */
-				await p.locator('.nfm-tg-disclosure').evaluateAll(els => els.forEach(el => { el.open = true; }));
-				const tgSwitches = await p.evaluate(() => Array.from(document.querySelectorAll('.nfm-tg-page .nfm-cfg-toggle input.nfm-toggle'))
-					.filter(el => el.getClientRects().length > 0).map(el => { const r = el.getBoundingClientRect(); return { width: r.width, height: r.height }; }));
+				await closeTg();
+				const switchSizes = selector => p.locator(selector + ' .nfm-cfg-toggle input.nfm-toggle:visible')
+					.evaluateAll(els => els.map(el => { const { width, height } = el.getBoundingClientRect(); return { width, height }; }));
+				const tgSwitches = await switchSizes('.nfm-tg-strip');
+				for (const section of ['notify','bot']) {
+					await openTg(section);
+					tgSwitches.push(...await switchSizes('.nfm-tg-dialog[open]'));
+					await closeTg();
+				}
+				await openTg('connection');
 				if (tgSwitches.length !== 8) bad(vn + ': TG Bot должен содержать восемь переключателей в раскрытых разделах, найдено=' + tgSwitches.length);
 				if (!await p.locator('.nfm-tg-page input.nfm-toggle[aria-label*="Предупреждать о перегреве при максимальном PWM"]').count()) bad(vn + ': отсутствует отдельный переключатель FAN_ALERTS в настройках Telegram');
 				if (tgSwitches.some(x => Math.abs(x.width - 40) > 1 || Math.abs(x.height - 23) > 1))
@@ -655,10 +755,13 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				if (await p.evaluate(() => window.__getTgTestStarts()) !== 2) bad(vn + ': старый кэш маршрута разрешил тест при ошибке свежего route status (starts=' + await p.evaluate(() => window.__getTgTestStarts()) + ')');
 				if (!(await p.locator('.nfm-tg-test-button').isDisabled())) bad(vn + ': кнопка теста должна блокироваться при ошибке свежего route status');
 				await p.evaluate(() => window.__setTgRouteStatusOk(true));
+				await closeTg(); await openTg('route');
 				await p.click('button:has-text("Обновить выходы")'); await p.waitForTimeout(200);
+				await closeTg(); await openTg('connection');
 				await p.locator('.nfm-tg-test-button').click();
 				await p.waitForFunction(() => window.__getTgTestStarts() >= 3, { timeout: 5000 }).catch(() => {});
 				if (await p.evaluate(() => window.__getTgTestStarts()) !== 3) bad(vn + ': тест Telegram не стартовал при подтверждённом активном zm_vpn2 после восстановления маршрута (starts=' + await p.evaluate(() => window.__getTgTestStarts()) + ')');
+				await closeTg();
 				await p.screenshot({ path: path.join(OUT, 'monitor-tg-' + vn + '.png'), fullPage: true });
 			}
 			if (k === 'hist') {

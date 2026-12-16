@@ -1,6 +1,22 @@
 # Nightfall for OpenWrt
 
-[Русский](README.md) | **English** | [简体中文](README.zh-CN.md) | [FAQ](FAQ.en.md)
+[Русский](README.md) | **English** | [简体中文](README.zh-CN.md) | [FAQ](FAQ.en.md) | [Documentation](docs/README.md)
+
+<p align="center">
+  <img src="docs/media/nightfall-banner-light.svg" alt="Nightfall for OpenWrt — Your router. Reimagined." width="100%">
+</p>
+
+<p align="center"><strong>A modern LuCI theme and a monitoring hub for your home router</strong></p>
+
+[**Download stable release**](https://github.com/Nikolai752/nightfall-openwrt/releases/latest) · [**Installation**](#installation) · [**Documentation**](docs/README.md) · [**Changelog**](CHANGELOG.md) · [**Report an issue**](https://github.com/Nikolai752/nightfall-openwrt/issues/new/choose)
+
+<p align="center">
+  <a href="https://github.com/Nikolai752/nightfall-openwrt/releases/latest"><img alt="Download Nightfall" src="https://img.shields.io/badge/Download%20Nightfall-2563eb?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="#screenshots"><img alt="Screenshots" src="https://img.shields.io/badge/Screenshots-475569?style=for-the-badge&logo=openwrt&logoColor=white"></a>
+  <a href="https://pay.cloudtips.ru/p/7e7fa6da"><img alt="Support the author — CloudTips" src="https://img.shields.io/badge/Support%20the%20author-b45309?style=for-the-badge"></a>
+</p>
+
+<p align="center">Nightfall is free and open source. If you find it useful, you can support my work through CloudTips or leave a star on GitHub.<br><a href="#support-the-project">Support the project</a> · <a href="https://github.com/Nikolai752/nightfall-openwrt/stargazers">Star on GitHub</a></p>
 
 [![Latest Release](https://img.shields.io/github/v/release/Nikolai752/nightfall-openwrt?style=flat-square&color=0078d4&label=release)](https://github.com/Nikolai752/nightfall-openwrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/Nikolai752/nightfall-openwrt/total?style=flat-square&label=downloads)](https://github.com/Nikolai752/nightfall-openwrt/releases)
@@ -8,26 +24,49 @@
 [![Stars](https://img.shields.io/github/stars/Nikolai752/nightfall-openwrt?style=flat-square&label=stars)](https://github.com/Nikolai752/nightfall-openwrt/stargazers)
 
 [![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00a3b5?style=flat-square&logo=openwrt)](https://openwrt.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](https://opensource.org/licenses/MIT)
+[![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green?style=flat-square)](LICENSE)
 
 A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Monitor** page with history, charts, traffic accounting by device and by application, Telegram notifications and one-click updates. For **OpenWrt 25.12**. The installer checks for `base64` and installs `coreutils-base64` if the BusyBox applet is missing; `curl` is needed only for updates and Telegram.
 
-> **Language note.** The theme and Resource Monitor currently include Russian and Simplified Chinese (`zh_Hans`) translations, but the Overview dashboard and Resource Monitor interface are not yet translated into English. We are looking for volunteers to help with the English UI translation; contributions are welcome via [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues). Standard LuCI pages (Network, Firewall, etc.) continue to use the translations supplied by LuCI. To switch to Simplified Chinese, use System → System → Language and Style after installing v1.30.6; installation registers `zh_cn` but does not change the selected language automatically.
+> **Language note.** The theme and Resource Monitor currently include Russian and Simplified Chinese (`zh_Hans`) translations, but the Overview dashboard and Resource Monitor interface are not yet translated into English. We are looking for volunteers to help with the English UI translation; contributions are welcome via [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues). Standard LuCI pages (Network, Firewall, etc.) continue to use the translations supplied by LuCI. To switch to Simplified Chinese, use System → System → Language and Style after installation; installation registers `zh_cn` but does not change the selected language automatically.
+
+## Nightfall at a glance
+
+| Feature | What Nightfall offers |
+| --- | --- |
+| **🎨 Design** | Light and dark modes, live backgrounds, LuCI personalization. |
+| **📊 Resource Monitor** | CPU, RAM, temperature, history and network health. |
+| **🌐 Application traffic** | Per-device statistics, VPN / Direct, DNS Observer. Classification has limitations. |
+| **🤖 Telegram** | Alerts, reports, router status and device management. |
+| **📱 Mobile experience** | Responsive pages, quick actions and settings. |
+| **🛠 Diagnostics** | Network checks, event log and internet access controls. |
+
+Target platform: OpenWrt 25.12 with LuCI. Lite mode and external history storage are available. The UI supports Russian and Simplified Chinese; English UI localization is not yet complete.
+
+[Device compatibility and test reports](docs/compatibility/README.md) · [Media kit and screenshots](docs/media/README.md) · [Contributing](CONTRIBUTING.md)
+
+**Quick navigation:** [Features](#features) · [Installation](#installation) · [Updating](#updating) · [Configuration](#configuration) · [Compatibility](#requirements-and-compatibility) · [FAQ](FAQ.en.md)
 
 ## Screenshots
 
 > **Demo screenshots.** The three large images at the top and the phone on the left of the bottom row were taken on a demo page with made-up data (devices, traffic and numbers are not real) to show how the theme looks. "Resource Monitor", "Overview" and the two phones on the right are from a real router.
 
-![Light theme, "Mesh" background (demo screenshot)](docs/demo/desktop-light.png)
+### Themes and personalization
 
 ![Dark theme, "Aurora" background (demo screenshot)](docs/demo/desktop-dark.png)
+
+![Light theme, "Mesh" background (demo screenshot)](docs/demo/desktop-light.png)
 
 ![Built-in Nord theme and the personalisation menu (demo screenshot)](docs/demo/desktop-nord.png)
 
 
+### Resource Monitor and Overview
+
 ![Resource Monitor](docs/monitor.png)
 
 ![Overview](docs/overview.png)
+
+### On mobile
 
 <p align="center">
   <img src="docs/demo/mobile-dark.png" width="30%" alt="Phone, dark theme, Neon background (demo screenshot)">
@@ -74,7 +113,7 @@ A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Moni
 - **Log:** events, outages, reboots and blocks in one feed with search and filter.
 - CPU, temperature, memory, flash storage, per-core load, memory by process.
 - "Network" tab: interface speeds, connections, per-device traffic for today and yesterday, Wi-Fi clients with a signal-level chart when you tap a row.
-- "History" tab: charts for 1 hour, 24 hours and 7 days, connection quality, a log of outages and reboots, alert and notification settings.
+- "History" tab: charts for 1 hour, 24 hours, 7, 30 and 90 days, connection quality, a log of outages and reboots, alert and notification settings.
 - "Services" tab: router service status with start, stop and restart. Services enabled at boot but not running are marked red. Key services (network, web server, SSH, firewall) cannot be stopped from here, so you do not lose access.
 - Internet speed test run by the router itself with several streams (enough for fast links): Cloudflare, Yandex Mirror, Hetzner, OVH or a custom URL, manual and scheduled.
 - Alerts even when the page is closed: overheating, low memory, full flash, sustained high load, lost internet, new devices on the network.
@@ -110,13 +149,33 @@ Live data is collected in RAM (`/tmp`). To keep history across reboots, set `PER
 ### Lite mode for weak routers
 Set `LITE` in Resource Monitor → settings. `LITE=0` (default) is the full mode: the collector samples every 15 s, per-app accounting and Wi‑Fi history are available. `LITE=1` is Lite: sampling every 60 s, no per-app accounting and no Wi‑Fi history, much lighter on CPU and RAM. The mode that is actually running is shown in the monitor header and in the "Router health" card ("Mode: Full" or "Mode: Lite"); it reflects the running collector, not just the settings file.
 
+### How much CPU and memory does Nightfall use?
+
+Open **Resource Monitor → Overview → Nightfall resources** for a five-minute graph and a breakdown by Collector, DNS Observer, Telegram Bot and Notify. CPU is a share of all cores combined. Shared memory can appear in more than one process’s RSS. Short tasks may finish between samples.
+
+With application accounting enabled in full mode, Nightfall automatically checks for a local DNS map from **Steer 2.7.0 or later**. Services can share one VPN channel. [Check imports and interpret the counters](docs/steer-dns-map.en.md).
+
 ### Traffic by application
 
 The "Traffic by application" card on the Overview page shows how much YouTube, Telegram, Netflix and other services downloaded (today, 7 and 30 days, in total or per device). Under "Other" you see the heaviest unrecognised domains.
 
 It is switched on with the button in the card: the theme enables the dnsmasq DNS log (`/tmp/nightfall-dns.log`, in RAM, up to 1 MB) and conntrack counters, and the router matches connection addresses to names from DNS queries. Switching it off restores the previous dnsmasq settings. Built-in rules live in `/usr/share/nightfall/apps.list`; add your own to `/etc/nightfall-apps.list` as `Name|domains separated by spaces|IP prefixes` (checked first).
 
-Limits: traffic through a VPN or encrypted DNS (DoH/DoT) cannot be classified, with Flow Offloading enabled the counters may be too low, and the numbers are approximate.
+For exact TCP and UDP destinations, add an optional fourth field to `/etc/nightfall-apps.list`, for example `Remote|||192.0.2.5/tcp/8443 2001:db8::5/udp/8443`.
+
+**How apps are identified.** In full mode (`APPS=1`, `LITE=0`), DNS Observer on AArch64 also sees ordinary LAN DNS replies. Nightfall can associate DNS over IPv6 with IPv4 downloads from the same device. Behind a repeater, DHCPv6 or DAD and MLDv2 messages can identify a new temporary IPv6 address. A shared repeater MAC alone is insufficient.
+
+**Reading the card.** The top row shows Collector, DNS Observer and today’s VPN / Direct accounting status. The route and app are identified separately. Router VPN traffic can be classified when DNS and destinations are visible. A VPN on the client can hide both. Passive observation cannot read names inside DoH, DoT or DoQ. Flow Offloading may lower counters.
+
+[Check traffic and IPv6 rotation](docs/traffic-accounting.en.md) · [DNS Observer map formats](docs/dns-observer.md) · [FAQ](FAQ.en.md)
+
+### Additional monitoring features
+
+**Fan sensors.** Status → Overview shows PWM and RPM when the driver exports them. The monitor graphs five minutes of PWM history. Select the sensor source in settings. [Fan settings and alerts](docs/fan-monitoring.en.md).
+
+**TG Bot.** Open TG Bot in Resource Monitor to see API latency and bot availability over the past day. Select a metric for details. Open Connection details or Notifications to edit settings.
+
+**Telegram over VPN.** Check Telegram API access through the intended exit, including Steer. A successful API request cannot confirm delivery to a chat. [Exit checks](docs/TELEGRAM-VPN-COMPATIBILITY.en.md).
 
 ### Telegram notifications and bot
 
@@ -132,13 +191,15 @@ The monitor can message you in Telegram when the internet goes down or comes bac
 
 **Device blocking.** The "Block" button lists devices (🟢 online, 🔴 blocked, ⏰ has a schedule); tapping one cuts it off the internet or restores it. The "Internet access" card on the Overview page does the same and also sets a daily "from … to …" schedule (may cross midnight). Only internet forwarding is blocked, by MAC address (a separate nft table `inet nightfall`); the router and the LAN stay reachable. Phones with a random Wi-Fi address are better blocked in the phone's own settings. The list lives in `/etc/nightfall-block.list`.
 
+**Confirming changes.** If the router cannot confirm a rule change, check the device on the Internet access card. [How to retry](FAQ.en.md#access-and-retries).
+
 **Quotas and log.** In the "Internet access" card (the ⏰ button on a device) you can set a daily traffic quota: when the device downloads more, its internet is cut until the end of the day and Telegram sends a "Restore for today" button. "Restore" also works for schedules: the rule is skipped until the end of the day. The log shows who was blocked, when and why (`/etc/nightfall-block.log`).
 
 **New device** messages arrive in Telegram with "It's mine" and "Block" buttons.
 
 **Groups in the bot.** The "Block" section has a "👥 Groups" button: tapping a group cuts the internet for all its devices or restores it (🟢 working, 🔴 blocked, ⏰ schedule, 📉 quota). Groups are created on the Devices page. A single device can still be restored from its card, but if the group was blocked by hand, restore the group first. Files: `/etc/nightfall-devices.list` (names, icons, groups) and `/etc/nightfall-groups.list` (group rules); both are part of the backup.
 
-**Backup and restore.** The "Backup" button creates a verified archive, keeps a local copy on the router, and sends the archive as a separate Telegram file. Tap **"Check and restore"** below that file: the bot validates the archive and displays its contents. Only then does it show a separate **"Restore settings"** confirmation (valid for 5 minutes) and a Cancel button. On success, the bot reports the result and restarts the collector and itself. OpenWrt network settings are not included. `TG_TOKEN` and `TG_PROXY` are not stored in the archive; the current values are preserved from the router's existing configuration. Do not extract the archive manually over `/` or `/etc`. See the [backup and restore guide](docs/backup-restore.md).
+**Backup and restore.** The "Backup" button creates a verified archive, keeps a local copy on the router, and sends the archive as a separate Telegram file. Tap **"Check and restore"** below that file: the bot validates the archive and displays its contents. Only then does it show a separate **"Restore settings"** confirmation (valid for 5 minutes) and a Cancel button. On success, the bot reports the result and restarts the collector and itself. OpenWrt network settings are not included. `TG_TOKEN` and `TG_PROXY` are not stored in the archive; the current values are preserved from the router's existing configuration. Do not extract the archive manually over `/` or `/etc`. See the [backup and restore guide](docs/backup-restore.en.md).
 
 **Reboot** from the bot asks for confirmation with a button.
 
@@ -148,9 +209,17 @@ Requires **curl** (`apk add curl`). If `api.telegram.org` is blocked, set a "Tel
 
 ## Support the project
 
+If Nightfall is useful to you, consider leaving a ⭐ on GitHub to help other OpenWrt users discover it.
+
 If you find the theme useful, you can buy the author a cup of tea. It is voluntary and changes nothing.
 
 [![Support via CloudTips](docs/donate.png)](https://pay.cloudtips.ru/p/7e7fa6da)
+
+**[Support the author · CloudTips](https://pay.cloudtips.ru/p/7e7fa6da)** · [Star on GitHub](https://github.com/Nikolai752/nightfall-openwrt/stargazers)
+
+Support is entirely optional: all Nightfall features remain free.
+
+You can also help without donating: [report an issue](https://github.com/Nikolai752/nightfall-openwrt/issues/new/choose), [share hardware test results](docs/compatibility/README.md) or [contribute code and translations](CONTRIBUTING.md).
 
 ## Installation
 
@@ -179,15 +248,15 @@ Options go after `sh -s --`, for example `... | sh -s -- --activate`.
 | `--version vX.Y.Z` | install a specific published tag |
 | `--file PATH` | install a local archive |
 
-**Offline update for an existing Nightfall installation.** Download the archive `nightfall-root.tar.gz`, its `.sha256`, the `.sig` signature from the same GitHub Release, and the current `install-update.sh`. Transfer them to `/tmp` with WinSCP or SCP:
+**Offline update of an existing installation.** Download `nightfall-root.tar.gz`, its `.sha256` and `.sig` from the same [release](https://github.com/Nikolai752/nightfall-openwrt/releases). Get `install-update.sh` from the source tree at that tag. Copy all four files to `/tmp` using WinSCP or SCP.
 ```sh
 scp -O nightfall-root.tar.gz nightfall-root.tar.gz.sha256 nightfall-root.tar.gz.sig install-update.sh root@192.168.1.1:/tmp/
 ```
 Verify **before installing**:
 ```sh
-cd /tmp
-sha256sum -c nightfall-root.tar.gz.sha256
-usign -V -m nightfall-root.tar.gz -p /etc/nightfall-release.pub -x /tmp/nightfall-root.tar.gz.sig
+cd /tmp &&
+sha256sum -c nightfall-root.tar.gz.sha256 &&
+usign -V -m nightfall-root.tar.gz -p /etc/nightfall-release.pub -x /tmp/nightfall-root.tar.gz.sig &&
 sh /tmp/install-update.sh --file /tmp/nightfall-root.tar.gz --activate
 ```
 Both checks must succeed. If `usign` is missing, the signature fails, or the public key is unavailable, stop. The `--file` option accepts a local archive, so checksum and signature verification are performed explicitly before invoking the installer.
@@ -204,7 +273,9 @@ Use the same command as for installation. Your settings are kept. If the version
 
 When a new version is released, the theme shows a "New version available" dialog. Press "Update": the router downloads the release, verifies its sha256 checksum and installs it; on any error the files are restored from a backup. Since v1.0.11 releases are also signed with a usign key: the router checks the signature against `/etc/nightfall-release.pub` and refuses an archive with a bad signature. The first update to a signed version (v1.0.11) goes by sha256 and brings the public key; after that the signature is always required. See [CHANGELOG.md](CHANGELOG.md) for the history. Afterwards the session restarts. Sign in again in the same browser to see the “What’s new” dialog with entries from `CHANGELOG.md`; it is acknowledged only when you press “Got it”. A clean install does not show this dialog. If the changelog cannot be loaded, the theme retries on the next sign-in.
 
-The router needs **curl** to download the release (`apk add curl`, or `opkg install curl` on older releases) and `usign` to verify signatures (already present in OpenWrt 25.12).
+If direct GitHub access fails, the installer and LuCI updater automatically try public fallback mirrors. A working mirror is cached in `/tmp` for subsequent downloads. If the GitHub Releases API is unavailable, version checks fall back to the repository's `latest.json`. Mirror downloads do not weaken release security: SHA-256 and `usign` signature checks still run, and an archive with an invalid checksum or signature is rejected.
+
+The available downloader depends on the installation method and environment (`curl`, `uclient-fetch`, or `wget`); `usign` is required for signature verification and is already present in OpenWrt 25.12.
 
 ## Uninstalling
 
@@ -231,7 +302,7 @@ If LuCI will not open at all: `uci set luci.main.mediaurlbase=/luci-static/boots
 
 ## Requirements and compatibility
 
-- **Target platform: OpenWrt 25.12 with LuCI.** v1.30.6 passed CI, including functional and browser smoke tests. The project's primary hardware-test reference is a Cudy WR3000U-256MB 1.0 (WR3000U v1) running OpenWrt 25.12.6; the listed hardware scenarios were exercised on this model during earlier test builds, which is not a full on-router certification of every v1.30.6 feature. LuCI templates and menus may differ on 23.05 and 24.10; compatibility there is not confirmed. OpenWrt 21.02 and older are unsupported.
+- **Target platform — OpenWrt 25.12 with LuCI.** Compatibility with 23.05 and 24.10 is unconfirmed because LuCI templates and menus may differ. Versions 21.02 and earlier are unsupported.
 - **CPU architecture does not matter:** there are no compiled programs, only CSS, JS, templates and shell scripts.
 - **Storage:** the installed theme takes about 1.4 MB. That can be a lot on routers with 4–8 MB of flash; 16 MB and more is fine. If space is tight, you can delete the iPhone splash images (`/www/luci-static/nightfall/splash`).
 - **RAM:** history is kept in `/tmp`. On routers with 64 MB or less it takes a noticeable share of memory.
@@ -240,7 +311,7 @@ If LuCI will not open at all: `uci set luci.main.mediaurlbase=/luci-static/boots
 
 ## Status
 
-**Primary hardware-test reference:** Cudy WR3000U-256MB 1.0 (WR3000U v1) running OpenWrt 25.12.6. During earlier test builds, the collector and Telegram bot, notifications, device and application statistics, USB history persistence, and backup creation and restore were exercised on this device. This does not mean every v1.30.6 feature, third-party LuCI page, or add-on package (such as adblock or sqm) received a separate on-router test. Nightfall is not limited to Cudy devices, but hardware results for other router models are not yet confirmed.
+**Primary hardware-test reference:** Cudy WR3000U-256MB 1.0 (WR3000U v1) running OpenWrt 25.12.6. During earlier test builds, the collector and Telegram bot, notifications, device and application statistics, USB history persistence, and backup creation and restore were exercised on this device. This does not mean every Nightfall feature, third-party LuCI page, or add-on package (such as adblock or sqm) received a separate on-router test. Nightfall is not limited to Cudy devices, but hardware results for other router models are not yet confirmed.
 
 If you installed the theme on another router, please tell us in [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues) how it went: model, OpenWrt version, what works and what does not. That helps build a list of tested devices. Found a bug or want an improvement? Same place.
 
@@ -258,6 +329,12 @@ Releases are signed with a [usign](https://git.openwrt.org/project/usign.git) ke
 
 The theme version lives in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` (shown on the About page); keep it equal to the top entry of `CHANGELOG.md` before a release, `tools/check.sh` verifies this. The asset cache version (`?v=…` in `header.ut`) no longer needs a manual bump: `build-release.sh` stamps the release number into it.
 
-Then create a release with a tag like `vX.Y.Z` (on the Releases page or with `gh release create`). GitHub Actions builds `nightfall-root.tar.gz`, signs it, attaches the `.sha256` and `.sig` files and updates `latest.json`. Remember to add an entry to `CHANGELOG.md`.
+After merging the changes into `main`, create and push a `vX.Y.Z` tag. This triggers the Release workflow, which runs the full CI, validates the changelog, builds and signs `nightfall-root.tar.gz`, attaches the `.sha256` and `.sig` files, and updates `latest.json` for a stable release. Do not create a GitHub Release manually outside this workflow; see the [release process](docs/release-process.en.md) for details.
 
 The source tree already contains the expected symbolic links for theme variants and configuration files. `build-release.sh` preserves them when staging files, validates their targets, creates only missing links, and stops rather than overwriting a conflicting path. The signed TAR.GZ is the primary supported release and update format; APK packages are an additional manual-installation option and are not used by the standard installer or updater.
+
+## License and contributions
+
+The theme, monitor and DNS Observer use the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and [musl-COPYRIGHT](LICENSES/musl-COPYRIGHT) for the static runtime.
+
+[Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)

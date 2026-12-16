@@ -81,9 +81,9 @@ ensure_base64() {
  fi
  command -v base64 >/dev/null 2>&1 || { command -v busybox >/dev/null 2>&1 && busybox base64 </dev/null >/dev/null 2>&1; } || die "coreutils-base64 установлен, но команда base64 недоступна"
 }
-fetch() { # url out
+fetch_direct() { # url out
 	if command -v curl >/dev/null 2>&1; then
-		curl -fsSL --retry 2 --connect-timeout 15 --max-time 300 -o "$2" "$1"
+		curl -fsSL --connect-timeout 15 --max-time 300 --speed-limit 2048 --speed-time 20 -o "$2" "$1"
 	elif command -v uclient-fetch >/dev/null 2>&1; then
 		uclient-fetch -q -O "$2" "$1"
 	elif command -v wget >/dev/null 2>&1; then
@@ -91,6 +91,58 @@ fetch() { # url out
 	else
 		return 127
 	fi
+}
+
+# Зеркала GitHub для регионов с затруднённым доступом; перебор при сбое прямого
+# соединения. Подмена зеркалом исключена проверкой sha256 и подписи usign. Свой список: NF_MIRRORS.
+MIRRORS=${NF_MIRRORS:-"https://ghfast.top/ https://gh-proxy.com/ https://mirror.ghproxy.com/"}
+MIRCACHE="${TMPDIR:-/tmp}/nightfall-update.mirror"
+
+# fetch url out — адреса GitHub: прямое соединение и первое зеркало соревнуются
+# параллельно, кто первый. Затянувшееся (заблокированное) соединение не подвесит
+# обновление: проигравший сам завершится по --speed-limit. Победившее зеркало кешируется.
+fetch() { # url out
+	fetch_url=$1; fetch_out=$2
+	case "$fetch_url" in
+	https://github.com/*|https://raw.githubusercontent.com/*|https://api.github.com/*) ;;
+	*) fetch_direct "$fetch_url" "$fetch_out"; return ;;
+	esac
+	fetch_cached=""
+	[ -f "$MIRCACHE" ] && fetch_cached=$(cat "$MIRCACHE" 2>/dev/null)
+	case " $MIRRORS " in *" $fetch_cached "*) ;; *) fetch_cached="" ;; esac
+	if [ -n "$fetch_cached" ]; then
+		fetch_direct "$fetch_cached$fetch_url" "$fetch_out" 2>/dev/null && return 0
+	fi
+	fetch_m1=${MIRRORS%% *}
+	fetch_fd="$fetch_out.direct"; fetch_fm="$fetch_out.mirror"
+	rm -f "$fetch_fd" "$fetch_fm" "$fetch_fd.rc" "$fetch_fm.rc"
+	( fetch_direct "$fetch_url" "$fetch_fd" 2>/dev/null; echo $? > "$fetch_fd.rc" ) & fetch_p1=$!
+	( fetch_direct "$fetch_m1$fetch_url" "$fetch_fm" 2>/dev/null; echo $? > "$fetch_fm.rc" ) & fetch_p2=$!
+	while :; do
+		if [ -f "$fetch_fd.rc" ] && [ "$(cat "$fetch_fd.rc" 2>/dev/null)" = 0 ]; then
+			mv "$fetch_fd" "$fetch_out"; : > "$MIRCACHE" 2>/dev/null
+			rm -f "$fetch_fm" "$fetch_fd.rc" "$fetch_fm.rc"
+			return 0
+		fi
+		if [ -f "$fetch_fm.rc" ] && [ "$(cat "$fetch_fm.rc" 2>/dev/null)" = 0 ]; then
+			mv "$fetch_fm" "$fetch_out"; echo "$fetch_m1" > "$MIRCACHE" 2>/dev/null
+			rm -f "$fetch_fd" "$fetch_fd.rc" "$fetch_fm.rc"
+			return 0
+		fi
+		[ -f "$fetch_fd.rc" ] && [ -f "$fetch_fm.rc" ] && break
+		sleep 1
+	done
+	rm -f "$fetch_fd" "$fetch_fm" "$fetch_fd.rc" "$fetch_fm.rc"
+	# гонка не удалась: перебираем оставшиеся зеркала последовательно
+	for fetch_m in $MIRRORS; do
+		[ "$fetch_m" = "$fetch_m1" ] && continue
+		[ "$fetch_m" = "$fetch_cached" ] && continue
+		if fetch_direct "$fetch_m$fetch_url" "$fetch_out" 2>/dev/null; then
+			echo "$fetch_m" > "$MIRCACHE" 2>/dev/null
+			return 0
+		fi
+	done
+	return 1
 }
 
 json_ver() { sed -n 's/.*"version"[^"]*"\([^"]*\)".*/\1/p' | head -n1; }
@@ -234,12 +286,19 @@ if [ -z "$ROOT" ]; then ensure_base64; fi
 # --- остановить сборщик и бота перед заменой файлов ---
 if [ -z "$ROOT" ]; then
 	[ -x /etc/init.d/nightfall-collector ] && /etc/init.d/nightfall-collector stop 2>/dev/null
-	for p in /proc/[0-9]*; do
-		pid=${p#/proc/}; [ "$pid" = "$$" ] && continue
-		cmd=$( { tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null )
-		case "$cmd" in "/bin/sh /usr/libexec/nightfall-collector "*|"sh /usr/libexec/nightfall-collector "*|"/bin/sh /usr/libexec/nightfall-bot"*|"sh /usr/libexec/nightfall-bot"*) kill "$pid" 2>/dev/null ;; esac
+	# procd stops asynchronously. Never signal unrelated or manually started processes.
+	waited=0
+	while :; do
+		running=0
+		for p in /proc/[0-9]*; do
+			cmd=$( { tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null )
+			case "$cmd" in "/bin/sh /usr/libexec/nightfall-collector "*|"sh /usr/libexec/nightfall-collector "*|"/bin/sh /usr/libexec/nightfall-bot "*|"sh /usr/libexec/nightfall-bot "*|"/usr/sbin/nightfall-dns-observer "*) running=1; break ;; esac
+		done
+		[ "$running" = 1 ] || break
+		[ "$waited" -lt 20 ] || die "Службы Nightfall ещё работают. Установка прервана до замены файлов."
+		sleep 1
+		waited=$((waited + 1))
 	done
-	sleep 1
 fi
 
 # --- копия заменяемых файлов, чтобы вернуть всё при сбое ---
@@ -298,8 +357,17 @@ if [ -z "$ROOT" ] && [ -x /usr/libexec/nightfall-tg-provision ]; then
 fi
 rm -f "$ROOT/www/luci-static/resources/view/nightfall/sysauth.js"
 if [ -z "$ROOT" ]; then
+	COLLECTOR_DEFAULTS_OK=1
+	COLLECTOR_DEFAULTS_STARTED=0
 	for f in /etc/uci-defaults/30_luci-theme-nightfall /etc/uci-defaults/40_nightfall-collector /etc/uci-defaults/41_luci-i18n-nightfall-zh-cn; do
-		[ -f "$f" ] && { sh "$f"; rm -f "$f"; }
+		[ -f "$f" ] || continue
+		if sh "$f"; then
+			[ "$f" != /etc/uci-defaults/40_nightfall-collector ] || COLLECTOR_DEFAULTS_STARTED=1
+			rm -f "$f"
+		else
+			say "Предупреждение: не выполнен сценарий начальной настройки $f; файл оставлен для повторной попытки."
+			[ "$f" != /etc/uci-defaults/40_nightfall-collector ] || COLLECTOR_DEFAULTS_OK=0
+		fi
 	done
 	if [ "$ACTIVATE" = 1 ]; then
 		uci set luci.main.mediaurlbase=/luci-static/nightfall
@@ -307,7 +375,13 @@ if [ -z "$ROOT" ]; then
 	fi
 	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null
 	/etc/init.d/rpcd reload 2>/dev/null || /etc/init.d/rpcd restart 2>/dev/null
-	/etc/init.d/nightfall-collector restart 2>/dev/null
+	if [ "$COLLECTOR_DEFAULTS_OK" = 1 ]; then
+		if [ "$COLLECTOR_DEFAULTS_STARTED" = 0 ]; then
+			/etc/init.d/nightfall-collector restart 2>/dev/null || die "Не удалось запустить Collector"
+		fi
+	else
+		die "Не удалось настроить Collector: исправьте причину ошибки и выполните sh /etc/uci-defaults/40_nightfall-collector. После успешной настройки служба запустится."
+	fi
 fi
 
 # --- итог: версия после установки ---

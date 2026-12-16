@@ -21,7 +21,7 @@
 ## 安装与更新
 
 ### 当前 Nightfall 版本是什么？哪些内容经过了测试？
-当前稳定版本为 **Nightfall v1.30.12**。对于 v1.30.12 标签，发布工作流已完成完整 CI、构建可安装归档，并验证 SHA-256 校验和及数字签名。这些检查覆盖构建和自动化测试，但不能替代在实体路由器上逐项测试所有功能。项目主要硬件测试参考为 **Cudy WR3000U-256MB 1.0（WR3000U v1），运行 OpenWrt 25.12.6**；此前测试版本曾在该设备上检查采集器、Telegram 机器人和通知、设备及应用统计、USB 历史持久化以及备份功能。其他路由器型号的兼容性尚未单独确认。
+当前版本请参阅[最新稳定版](https://github.com/Nikolai752/nightfall-openwrt/releases/latest)。对于 v1.30.12 标签，发布工作流已完成完整 CI、构建可安装归档，并验证 SHA-256 校验和及数字签名。这些检查覆盖构建和自动化测试，但不能替代在实体路由器上逐项测试所有功能。项目主要硬件测试参考为 **Cudy WR3000U-256MB 1.0（WR3000U v1），运行 OpenWrt 25.12.6**；此前测试版本曾在该设备上检查采集器、Telegram 机器人和通知、设备及应用统计、USB 历史持久化以及备份功能。其他路由器型号的兼容性尚未单独确认。
 
 ### 如何安装或更新主题？
 最简单的方法是在主题中点击**“有新版本可用”**按钮（安装前会检查归档文件的 SHA-256 校验和及签名；发生错误时会恢复之前的文件）。也可以通过 SSH 在路由器命令行中执行：
@@ -47,11 +47,11 @@ wget -qO- https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/in
 
 ### 路由器无法访问 GitHub 时如何更新？
 
-对于已经安装 Nightfall 的设备，请从同一个 Release 下载归档、`.sha256` 校验文件、`.sig` 签名文件和最新的 `install-update.sh`。使用 WinSCP/SCP 将四个文件传到 `/tmp`，然后执行：
+从同一个[发行版](https://github.com/Nikolai752/nightfall-openwrt/releases)下载 `nightfall-root.tar.gz`、`.sha256` 和 `.sig`，并从相同标签的源代码中获取 `install-update.sh`。使用 WinSCP 或 SCP 将这四个文件传到 `/tmp`。
 ```sh
-cd /tmp
-sha256sum -c nightfall-root.tar.gz.sha256
-usign -V -m nightfall-root.tar.gz -p /etc/nightfall-release.pub -x /tmp/nightfall-root.tar.gz.sig
+cd /tmp &&
+sha256sum -c nightfall-root.tar.gz.sha256 &&
+usign -V -m nightfall-root.tar.gz -p /etc/nightfall-release.pub -x /tmp/nightfall-root.tar.gz.sig &&
 sh /tmp/install-update.sh --file /tmp/nightfall-root.tar.gz
 ```
 运行安装程序前必须完成校验和及签名验证。如果没有 `usign`、找不到公钥或验证失败，请停止操作。不要手动将归档解压到文件系统根目录。
@@ -87,6 +87,12 @@ wget -qO- https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/un
 ---
 
 ## Telegram
+
+### 丢失率、轮询和可用性历史有什么区别？
+
+丢失率表示未收到响应的 Telegram API 检查所占的比例。可选择 1 小时、24 小时或 7 天。延迟分解显示 DNS、连接、TLS 和等待 Telegram 响应各阶段的耗时。
+
+轮询统计将过去 24 小时的机器人检查结果按半小时分组。百分比栏中的横线表示没有测量数据。可用性历史列出故障、持续时长和恢复时间。在诊断中打开路由状态可查看当前出口。切换出口时，请在 Telegram 路由中应用所选出口。
 
 ### 提示“未发送：没有权限运行……或找不到 /usr/libexec/nightfall-notify” ([#17](https://github.com/Nikolai752/nightfall-openwrt/issues/17), [#85](https://github.com/Nikolai752/nightfall-openwrt/issues/85))
 这是权限错误。请按以下步骤操作：
@@ -212,7 +218,7 @@ logread | grep -Ei 'nightfall|telegram|nightfall-tg' | tail -n 60
 向机器人发送 **/widget**。它会显示**机器人动态小组件**是否启用、当前是否为私人聊天（群组聊天不支持小组件）、模板文件是否存在，以及 Telegram 在上一次请求失败时返回的内容。常见原因包括：Telegram 客户端更新或 API 临时故障（小组件通常会自动恢复）；设置被重置（请在**监视器 → 历史记录 → 设置**中重新启用）；无法访问 **api.telegram.org**（请配置代理或 VPN 接口）。如果 **/widget** 返回 **INPUT_MEDIA_WIDGET_NOT_ALLOWED**，表示 Telegram 自身拒绝了请求：动态小组件正在逐步开放，目前并非所有账号都能使用。机器人本身没有故障，状态信息会以文本形式发送；等 Telegram 允许后，小组件会恢复。其他情况下，请将 **/widget** 的回复附在 Issue 中。
 
 ### 备份文件中没有 Telegram Token 或代理设置
-这是有意设计的：**TG_TOKEN** 和 **TG_PROXY** 不会写入备份归档。恢复时，如果路由器当前配置中已设置这两个值，就会保留当前值。将备份迁移到新路由器时，需要手动填写 Token 和代理。不要将归档直接解压覆盖到 **/etc** 或根目录 **/**。请通过 Telegram 中的检查与安全恢复流程，或使用 **/usr/libexec/nightfall-backup list** 和 **/usr/libexec/nightfall-backup restore** 命令。详细信息请参阅[备份与恢复指南（俄文）](docs/backup-restore.md)。
+这是有意设计的：**TG_TOKEN** 和 **TG_PROXY** 不会写入备份归档。恢复时，如果路由器当前配置中已设置这两个值，就会保留当前值。将备份迁移到新路由器时，需要手动填写 Token 和代理。不要将归档直接解压覆盖到 **/etc** 或根目录 **/**。请通过 Telegram 中的检查与安全恢复流程，或使用 **/usr/libexec/nightfall-backup list** 和 **/usr/libexec/nightfall-backup restore** 命令。详细信息请参阅[备份与恢复指南（俄文）](docs/backup-restore.zh-CN.md)。
 
 ### 如何通过 Telegram 恢复备份？
 1. 在机器人菜单中点击**备份**。归档会作为单独文件消息发送，同时保留在路由器本地存储中。
@@ -252,6 +258,12 @@ LuCI 对话框会根据内容调整尺寸。v1.15.2 扩大了设置表单的宽�
 
 ## 设备与互联网访问
 
+### 访问控制与重试
+
+**设置已保存，但路由器无法确认规则已生效，该怎么办？**
+
+上一次确认的规则可能仍然有效。采集器运行时会自动重试。约一分钟后刷新卡片，并在设备上检查实际联网情况。如果仍然报错，请检查采集器是否运行，以及 `nft` 命令是否可用。如果提示设置正忙，请等待上一次写入完成后重新提交更改。
+
 ### 已连接的设备显示为“离线” ([#73](https://github.com/Nikolai752/nightfall-openwrt/issues/73))
 - 更新到最新版本（v1.14.1 和 v1.15.1 中加入了相关修复），然后点击**立即检查**。
 - Wi-Fi 客户端根据其与无线接入点的关联状态识别；其他客户端通过 ARP 请求检查。同时也会读取 DHCP 租约。
@@ -267,8 +279,28 @@ LuCI 对话框会根据内容调整尺寸。v1.15.2 扩大了设置表单的宽�
 ### 月度流量和“每日摘要”显示的数值不同
 该问题已在 v1.15.1 修复。启用数据包硬件加速（Flow Offloading）后，WAN 接口只能看到少量流量。因此，如果 WAN 统计明显偏低，每日总流量会改用设备统计数据计算。日历会标记这些日期。
 
+### 为什么看不到风扇读数？
+
+自动模式下请检查 `/sys/class/hwmon/hwmon*/` 中的 `pwmN`。显示转速需要驱动提供 `fanN_input`。手动模式下请核对路径。没有风扇传感器时其他图表仍可正常工作。
+
+### Telegram 的 VPN 检查成功代表什么？
+
+`getMe` 请求检查路由器是否能通过选定出口访问 Telegram API。要验证消息是否送达指定聊天，请另外发送一条测试通知。参阅[路由检查](docs/TELEGRAM-VPN-COMPATIBILITY.zh-CN.md)。
+
+### 为什么 Steer 显示映射已加载，识别占比却为 0%？
+
+IP 匹配流量包括采样时目标 IP 在 Steer 有效映射中的流量，也包括共享 IP 和 Observer 已识别的应用。额外识别流量只统计依靠 Steer 确定应用的字节。即使有 11 个匹配地址，额外识别量也可能为零。仅查询 DNS 不会增加应用流量。
+
+选择设备和时段，建立新连接并等待两个采集周期。在**资源监控 → 概览 → Nightfall 资源**中查看状态。[检查 DNS 映射和导入限制](docs/steer-dns-map.zh-CN.md)。
+
 ### 应用流量统计偏低，或者无法识别某项服务
-该功能存在限制：无法可靠识别通过 VPN 或加密 DNS（DoH/DoT）传输的流量；启用 Flow Offloading 时计数器可能偏低；域名匹配结果属于近似值。详细信息请参阅 [README](README.zh-CN.md)。
+即使流量经过 VPN，也有可能识别应用。请启用应用统计并关闭精简模式。加密 DNS 或手机上的 VPN 可能隐藏服务名称。多个应用也可能共享同一个 CDN 地址。流量分载可能导致统计偏低。
+
+### 更新后为何看不到中继器后设备的临时 IPv6 地址？
+Observer 每次启动都会重新收集 DAD/MLD 配对。请将一台设备重新连接到 Wi-Fi，等待两个 Collector 周期，再将手机上的新地址与设备映射表进行比较。若缺少必要报文或设备信息冲突，可能无法自动关联。[分步检查](docs/traffic-accounting.zh-CN.md)。
+
+### 为什么目标 IP 明细之和小于总流量？
+明细只保留收发总量最高的 5000 条记录，小流量条目可能被省略。对于暂时未出现在部分连接快照中的连接，Collector 最多保留 2048 条计数基准，保留时间为 120 秒。已经多计的历史数据不会自动重算。
 
 ### 没有设备流量统计
 检查 conntrack 流量统计是否已启用：
@@ -283,7 +315,7 @@ sysctl net.netfilter.nf_conntrack_acct
 该问题已在 v1.15.0 修复。请更新 Nightfall。
 
 ### 路由器重启后历史记录消失
-默认情况下，当前历史数据保存在 RAM（**/tmp**）中，路由器重启后会清空。要保留历史记录，请在监视器设置中将 **PERSIST_DIR** 指向已挂载的 USB/SD 存储路径。如果存储设备断开，采集器会继续在 RAM 中运行，并在设备重新挂载后恢复保存；它不应将数据写入底层 **/overlay**。详细信息请参阅 [README](README.zh-CN.md) 和[备份与恢复指南（俄文）](docs/backup-restore.md)。
+默认情况下，当前历史数据保存在 RAM（**/tmp**）中，路由器重启后会清空。要保留历史记录，请在监视器设置中将 **PERSIST_DIR** 指向已挂载的 USB/SD 存储路径。如果存储设备断开，采集器会继续在 RAM 中运行，并在设备重新挂载后恢复保存；它不应将数据写入底层 **/overlay**。详细信息请参阅 [README](README.zh-CN.md) 和[备份与恢复指南（俄文）](docs/backup-restore.zh-CN.md)。
 
 ---
 

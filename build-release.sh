@@ -3,6 +3,8 @@
 # Запуск из корня репозитория: VERSION=v1.29.1 PO2LMO=/path/to/po2lmo sh build-release.sh
 set -eu
 cd "$(dirname "$0")"
+sh luci-theme-nightfall/modules/build.sh || exit 1
+sh luci-app-nightfall-monitor/modules/build.sh || exit 1
 VERSION=${VERSION:-}
 OUT=$(pwd)/dist
 STAGE=$(mktemp -d)
@@ -13,6 +15,20 @@ for pkg in luci-theme-nightfall luci-app-nightfall-monitor; do
 	[ -d "$pkg/root" ]   && cp -a "$pkg/root/." "$STAGE/"
 	[ -d "$pkg/ucode" ]  && { mkdir -p "$STAGE/usr/share/ucode/luci"; cp -a "$pkg/ucode/." "$STAGE/usr/share/ucode/luci/"; }
 done
+
+# Ship the license with the distributed code, including the static runtime notice.
+licenses="$STAGE/usr/share/nightfall/licenses"
+mkdir -p "$licenses"
+cp LICENSE NOTICE LICENSES/musl-COPYRIGHT "$licenses/"
+
+# The universal root archive may carry the optional static AArch64 Observer binary.
+# Non-AArch64 routers keep working: collector init checks the runtime architecture.
+if [ -n "${DNS_OBSERVER_BIN:-}" ]; then
+	[ -s "$DNS_OBSERVER_BIN" ] || { echo "ОШИБКА: DNS_OBSERVER_BIN не найден или пуст." >&2; exit 1; }
+	mkdir -p "$STAGE/usr/sbin"
+	cp "$DNS_OBSERVER_BIN" "$STAGE/usr/sbin/nightfall-dns-observer"
+	chmod 755 "$STAGE/usr/sbin/nightfall-dns-observer"
+fi
 
 # В исходном дереве уже есть семь штатных symlink. cp -a переносит их в staging,
 # поэтому нельзя повторно вызывать ln -s поверх этих путей. Если ссылки отсутствуют
@@ -99,6 +115,14 @@ H="$STAGE/usr/share/ucode/luci/template/themes/nightfall/header.ut"
 [ -f CHANGELOG.md ] && cp CHANGELOG.md "$STAGE/www/luci-static/nightfall/CHANGELOG.md"
 # Права на исполнение (в git на Windows они теряются).
 chmod 755 "$STAGE"/usr/libexec/nightfall-* "$STAGE"/etc/init.d/nightfall-collector "$STAGE"/etc/uci-defaults/* 2>/dev/null || true
+
+# Reject incomplete staging trees before creating a release archive.
+for f in "$STAGE"/usr/libexec/nightfall-* "$STAGE"/etc/init.d/nightfall-collector; do
+	[ -f "$f" ] || continue
+	[ -s "$f" ] || { echo "ОШИБКА: пустой обязательный скрипт: $f" >&2; exit 1; }
+	sh -n "$f" || { echo "ОШИБКА: повреждённый shell-скрипт: $f" >&2; exit 1; }
+done
+[ -s "$STAGE/usr/libexec/nightfall-collector" ] || { echo "ОШИБКА: отсутствует nightfall-collector." >&2; exit 1; }
 
 mkdir -p "$OUT"
 # Владелец root:root, чтобы файлы на роутере не получили чужой uid.

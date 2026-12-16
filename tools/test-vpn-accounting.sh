@@ -9,7 +9,9 @@ CONFIG=luci-app-nightfall-monitor/root/usr/libexec/nightfall-config
 
 # Exercise the exact production classifier functions, not a copied implementation.
 sed -n '/function hexdec(s/,/function appof(ip/{ /function appof(ip/d; p; }' "$COLLECTOR" > "$TMP/classifier.awk"
-sed -n '/function appof(ip,   i)/,/^[[:space:]]*}/p' "$COLLECTOR" >> "$TMP/classifier.awk"
+# Stop at the closing brace at function indentation, skipping nested branches.
+awk '/function appof\(ip/ { active=1; indent=substr($0,1,index($0,"function")-1) }
+     active { print; if ($0 == indent "}") exit }' "$COLLECTOR" >> "$TMP/classifier.awk"
 cat >> "$TMP/classifier.awk" <<'AWK'
 function check(name, got, want) {
   if (got != want) {

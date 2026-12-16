@@ -2,15 +2,10 @@
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync('luci-app-nightfall-monitor/htdocs/luci-static/resources/view/nightfall/monitor.js', 'utf8');
-const normStart = source.indexOf('function normalizeMonitorIp');
-const normEnd = source.indexOf('\n}', normStart) + 2;
-const bytesStart = source.indexOf('function trafficBytes');
-const bytesEnd = source.indexOf('\n}', bytesStart) + 2;
-const start = source.indexOf('const APP_TRAFFIC_CATEGORIES =');
-const end = source.indexOf('\n/* ---------- widgets ---------- */', start);
-if (normStart < 0 || normEnd <= normStart || bytesStart < 0 || bytesEnd <= bytesStart || start < 0 || end < 0) throw new Error('application traffic classifier not found');
-const api = vm.runInNewContext(source.slice(normStart, normEnd) + '\n' + source.slice(bytesStart, bytesEnd) + '\n' + source.slice(start, end) + '\n;({ normalizeMonitorIp, trafficBytes, monitorDeviceOwnsHistoricalRow, appTrafficCategory, appTrafficDisplayName, sumMonitorAppTraffic, sumMonitorDeviceApps, sumMonitorAppDeviceTraffic, monitorBuildIpMacMap, sumMonitorDeviceDailyTraffic });', { _: msgid => msgid });
+const source = fs.readFileSync('luci-app-nightfall-monitor/htdocs/luci-static/resources/nightfall-monitor-traffic.js', 'utf8');
+const api = vm.runInNewContext('(function () {\n' + source + '\n})()', {
+  baseclass: { extend: methods => methods }, _: msgid => msgid
+});
 const check = (ok, message) => { if (!ok) throw new Error('FAIL: ' + message); };
 const data = {
   today: '20261118',
@@ -34,6 +29,7 @@ check(all.routes.VPN === 1445, 'VPN total across today and history');
 check(all.routes.Direct === 1370, 'Direct total across today and history');
 check(all.routes.Unknown === 320, 'Unknown route total');
 check(all.total === 3135, 'grand total');
+check(all.categories.reduce((sum, category) => sum + category.total, 0) === all.total, 'category totals reconcile with grand total');
 check(all.categories.find(x => x.name === 'Социальные сети').total === 940, 'social category aggregation');
 check(all.categories.find(x => x.name === 'CDN и инфраструктура').total === 950, 'shared CDN stays infrastructure, not a social app');
 check(all.categories.find(x => x.name === 'Реклама и аналитика').total === 105, 'ad and analytics classification');
@@ -76,6 +72,21 @@ const weeklyDevices = api.sumMonitorAppDeviceTraffic({
 }, { has: () => false });
 check(weeklyDevices.length === 1 && weeklyDevices[0].mac === 'AA:BB:CC:DD:EE:FF', 'weekly app traffic groups all addresses by a unique MAC');
 check(weeklyDevices[0].total === 11000, 'weekly totals sum the actual byte columns, not the route label');
+const destinations = api.sumMonitorDestinationTraffic({
+  today: '20261210',
+  ipday: [
+    ['192.0.2.10', '203.0.113.10', 'VPN', 1000, 100],
+    ['192.0.2.11', '203.0.113.10', 'Direct', 500, 50],
+    ['192.0.2.10', '203.0.113.11', 'Unknown', 300, 30]
+  ],
+  iphist: [
+    ['20261209', '192.0.2.10', '203.0.113.10', 'VPN', 2000, 200],
+    ['20261201', '192.0.2.10', '203.0.113.12', 'VPN', 9000, 900]
+  ]
+}, 7, ['192.0.2.10']);
+check(destinations.length === 2, 'destination ledger filters by selected device and period');
+check(destinations[0].ip === '203.0.113.10' && destinations[0].route === 'VPN' && destinations[0].total === 3300, 'same destination and route aggregate current and historical byte counters');
+check(destinations[1].ip === '203.0.113.11' && destinations[1].route === 'Unknown' && destinations[1].total === 330, 'unknown route remains separate in destination detail');
 const dailyDevices = api.sumMonitorDeviceDailyTraffic([
   ['192.0.2.10', 1000, 100],
   ['2001:db8::10', 2000, 300],
@@ -143,9 +154,14 @@ check(api.appTrafficCategory('Прочее · snapchat.com') === 'Социаль
 check(api.appTrafficCategory('Прочее · palmplaystore.com') === 'Магазины приложений', 'Palm app store has a dedicated category');
 check(api.appTrafficCategory('Прочее · revenuecat.com') === 'Платежи в приложениях', 'in-app billing stays distinct');
 check(api.appTrafficCategory('Прочее · rtcdn.ru') === 'Видео и развлечения', 'RuTube CDN is grouped with video');
+for (const name of ['Ассистент','AnyDesk','RustDesk','TeamViewer','Splashtop','Chrome Remote Desktop'])
+  check(api.appTrafficCategory(name) === 'Удалённый доступ', 'remote category: ' + name);
+for (const name of ['Plati.Market','DigiSeller']) check(api.appTrafficCategory(name) === 'Магазины и маркетплейсы', 'store category: ' + name);
 check(api.appTrafficCategory('Прочее · apptracer.ru') === 'Реклама и аналитика', 'application telemetry is grouped with analytics');
 check(api.appTrafficDisplayName('Прочее · Нет DNS-имени') === 'IP без DNS-имени', 'missing DNS label is user friendly');
 check(api.appTrafficDisplayName('Прочее · Общий IP (CDN)') === 'Общий IP / CDN', 'shared CDN label is explicit');
+const view = fs.readFileSync('luci-app-nightfall-monitor/htdocs/luci-static/resources/nightfall-monitor-apps.js', 'utf8');
+check(view.includes('...(coverageNote ? [ coverageNote ] : [])'), 'empty coverage note is omitted instead of rendering literal null');
 // Presentation and responsive-layout assertions belong to the browser smoke tests.
 // Keep this unit test focused on production data aggregation and classification logic.
 console.log('Resource monitor application traffic logic tests: all passed.');

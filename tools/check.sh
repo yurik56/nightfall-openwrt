@@ -2,11 +2,15 @@
 # Проверка перед релизом: ./tools/check.sh [предыдущий_тег]
 # Ловит усечённый CSS/JS, битые скобки, синтаксис JS и sh.
 cd "$(dirname "$0")/.." || exit 1
+sh luci-theme-nightfall/modules/build.sh || exit 1
+sh luci-app-nightfall-monitor/modules/build.sh || exit 1
+sh tools/test-module-build.sh || exit 1
+sh tools/test-block-commit.sh || exit 1
 fail=0
 err() { echo "ОШИБКА: $*"; fail=1; }
 T=luci-theme-nightfall/htdocs/luci-static
 M=luci-app-nightfall-monitor/htdocs/luci-static
-FILES="$T/nightfall/mobile.css $T/nightfall/nightfall.js $T/nightfall/season-core.js $T/nightfall/seasons/loader.js $T/nightfall/seasons/winter.js $T/nightfall/seasons/spring.js $T/nightfall/seasons/summer.js $T/nightfall/seasons/autumn.js $T/nightfall/seasons/aurora.js $T/nightfall/seasons/fogmount.js $T/nightfall/seasons/rain.js $T/nightfall/seasons/underwater.js $T/nightfall/seasons/stars.js $T/nightfall/seasons/sunset-ocean.js $T/nightfall/seasons/worlds.js $T/nightfall/nightfall-empty.js $T/resources/nightfall-overview.js $M/resources/view/nightfall/monitor.js"
+FILES="$T/nightfall/mobile.css $T/nightfall/nightfall.js $T/nightfall/season-core.js $T/nightfall/seasons/loader.js $T/nightfall/seasons/winter.js $T/nightfall/seasons/spring.js $T/nightfall/seasons/summer.js $T/nightfall/seasons/autumn.js $T/nightfall/seasons/aurora.js $T/nightfall/seasons/fogmount.js $T/nightfall/seasons/rain.js $T/nightfall/seasons/underwater.js $T/nightfall/seasons/stars.js $T/nightfall/seasons/sunset-ocean.js $T/nightfall/seasons/worlds.js $T/nightfall/nightfall-empty.js $T/resources/nightfall-overview.js"
 
 prev=${1:-$(git tag --sort=-v:refname 2>/dev/null | head -1)}
 echo "== Размеры (сравнение с ${prev:-—}) =="
@@ -19,6 +23,27 @@ for f in $FILES; do
   # усадка более чем на 10% — подозрение на усечение
   if [ "$old" -gt 0 ] && [ $((now * 100 / old)) -lt 90 ]; then err "$f уменьшился более чем на 10%"; fi
 done
+
+# Check the view and its modules together across releases.
+monitor="$M/resources/view/nightfall/monitor.js"
+monitor_now=0
+for f in "$monitor" "$M"/resources/nightfall-monitor-*.js; do
+  [ -s "$f" ] || { err "нет файла $f"; continue; }
+  monitor_now=$((monitor_now + $(wc -c < "$f")))
+done
+for name in $(sed -n "s/^'require \(nightfall-monitor-[a-z-]*\) as .*/\1/p" "$monitor"); do
+  [ -s "$M/resources/$name.js" ] || err "нет модуля $name"
+done
+monitor_old=0
+if [ -n "$prev" ]; then
+  for f in $(git ls-tree -r --name-only "$prev" -- "$M/resources/" | grep -E "/(view/nightfall/monitor|nightfall-monitor-[^/]+)\.js$"); do
+    monitor_old=$((monitor_old + $(git cat-file -s "$prev:$f")))
+  done
+fi
+echo "Monitor JS: $monitor_now (previous: $monitor_old)"
+if [ "$monitor_old" -gt 0 ] && [ $((monitor_now * 100 / monitor_old)) -lt 90 ]; then
+  err "суммарный JS монитора уменьшился более чем на 10%"
+fi
 
 # Background CSS is split across cascade.css and backgrounds/*.css.
 # Compare the combined size with the previous monolithic cascade.css to
@@ -55,6 +80,11 @@ for f in luci-app-nightfall-monitor/root/usr/libexec/* *.sh; do
   sh -n "$f" 2>/dev/null || err "sh: $f"
 done
 
+sh -n luci-app-nightfall-monitor/root/etc/init.d/nightfall-collector || err "sh: init nightfall-collector"
+sh -n tools/build-dns-observer-target.sh || err "sh: target Observer builder"
+grep -q '+nightfall-dns-observer' luci-app-nightfall-monitor/Makefile || err "монитор не зависит от пакета DNS Observer"
+grep -q 'TARGET_CC' nightfall-dns-observer/Makefile || err "пакет DNS Observer не использует target compiler"
+
 echo "== Параметры монитора: у каждого есть значение по умолчанию =="
 DEFC=luci-app-nightfall-monitor/root/usr/share/nightfall/nightfall-monitor.conf.default
 for k in $(sed -n 's/^KEYS="\(.*\)"/\1/p' luci-app-nightfall-monitor/root/usr/libexec/nightfall-config); do
@@ -69,12 +99,27 @@ sh tools/test-app-catalog.sh || err "проверка каталога прил�
 if command -v node >/dev/null; then node tools/test-background-scope.js || err "проверка изоляции фонов темы и экрана входа"; fi
 echo "== DNS app map ==\n"
 sh tools/test-dns-map.sh || err "проверка DNS-карты приложений"
+sh tools/test-steer-dns-map.sh || err "проверка импорта DNS-карты Steer"
+sh tools/test-steer-capacity.sh || err "проверка 2048 записей Steer"
+sh tools/test-dns-retention-migration.sh || err "проверка миграции срока хранения DNS"
+sh tools/test-dns-keep-hours.sh || err "проверка десятичной нормализации срока хранения DNS"
+sh tools/test-app-ip-accounting.sh || err "проверка детализации трафика по IP назначения"
+sh tools/test-dns-observer-accounting.sh || err "проверка сопоставления DNS Observer по идентичности устройства"
+sh tools/test-device-map.sh || err "проверка автоматического резолвера IPv4/IPv6 устройств"
+sh tools/test-lan-interface-resolver.sh || err "проверка выбора LAN-интерфейса DNS Observer"
+echo "== Passive DNS Observer ==\\n"
+sh tools/test-dns-observer.sh || err "проверка пассивного DNS Observer"
 echo "== Fan overheat Telegram alert ==\n"
 sh tools/test-fan-alert.sh || err "проверка предупреждений о перегреве вентилятора"
 echo "== Fan source selection ==\n"
 sh tools/test-fan-source.sh || err "проверка выбора источника вентилятора"
 if command -v node >/dev/null; then node tools/test-app-traffic-ui.js || err "проверка интерфейса статистики приложений"; fi
 if command -v node >/dev/null; then node tools/test-app-traffic-monitor.js || err "проверка вкладки трафика монитора"; fi
+if command -v node >/dev/null; then node tools/test-app-traffic-json.js || err "проверка сериализации трафика приложений"; fi
+if command -v node >/dev/null; then node tools/test-monitor-device-identity.js || err "проверка идентификации устройств и ретрансляторов"; fi
+if command -v node >/dev/null; then node tools/sync-shared-ui.js || err "shared UI functions"; fi
+if command -v node >/dev/null; then node tools/test-overview-polling.js || err 'overview polling'; fi
+if command -v node >/dev/null; then node tools/test-monitor-collector.js || err "проверка опроса и обновления монитора"; fi
 
 echo "== Сезонные фоны =="
 for season in snow leaves spring summer aurora fogmount rain underwater stars sunset ocean mountains waves forest space; do
